@@ -91,7 +91,7 @@ html[data-theme=dark] .dhikr-pill{background:rgba(52,211,153,.12);border-color:r
 main{max-width:1320px;margin:0 auto;padding:12px 12px 48px}
 .card{background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:var(--radius-card);padding:16px;margin-bottom:14px;box-shadow:var(--shadow-soft)}
 .card h2,.card h3{margin:0 0 10px;font-weight:800;font-size:15.5px}
-button{font:inherit;font-size:13px;font-weight:700;border:1px solid transparent;border-radius:var(--radius-btn);padding:6px 13px;cursor:pointer;background:var(--btn-primary-bg);color:var(--btn-primary-ink)}
+button{font:inherit;font-size:13px;font-weight:700;border:1px solid transparent;border-radius:var(--radius-btn);padding:6px 13px;cursor:pointer;background:var(--btn-primary-bg);color:var(--btn-primary-ink);white-space:nowrap}
 button.ghost{background:transparent;color:var(--ink);border:1px solid var(--btn-sec-border)}
 button.danger{background:var(--bad-soft);color:var(--bad);border-color:rgba(220,38,38,.3)}
 button.amber{background:var(--amber-soft);color:var(--amber);border-color:rgba(217,119,6,.3)}
@@ -437,13 +437,43 @@ dialog::backdrop{background:rgba(11,18,32,.55)}
 </section>
 
 <section id="admin" class="hidden">
+  <!-- إدارة المستخدمين (أدمن فقط) -->
   <div class="card">
-    <div class="row" style="justify-content:space-between;gap:10px">
-      <div style="flex:1;min-width:220px">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h3 style="margin:0">👥 إدارة المستخدمين</h3>
+      <button type="button" class="ghost" id="uReloadBtn">🔄 تحديث المستخدمين</button>
+    </div>
+    <div class="row" style="margin-bottom:12px;align-items:flex-end">
+      <div style="flex:1;min-width:130px"><label for="uNewName">اسم المستخدم (إنجليزي)</label><input id="uNewName" dir="ltr" placeholder="ahmed" autocomplete="off"></div>
+      <div style="flex:1;min-width:130px"><label for="uNewDisplay">الاسم المعروض</label><input id="uNewDisplay" placeholder="أحمد محمد"></div>
+      <div style="flex:1;min-width:130px"><label for="uNewPass">كلمة المرور</label><input id="uNewPass" type="password" placeholder="4 حروف على الأقل" autocomplete="new-password"></div>
+      <div style="flex:1;min-width:120px">
+        <label for="uNewRole">الدور</label>
+        <select id="uNewRole">
+          <option value="employee">موظف</option>
+          <option value="owner">مدير</option>
+          <option value="admin">أدمن</option>
+        </select>
+      </div>
+      <button type="button" class="good-btn" id="uAddBtn">➕ إضافة مستخدم</button>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead>
+          <tr><th>اسم المستخدم</th><th>الاسم</th><th>الدور</th><th>الحالة</th><th>إجراءات</th></tr>
+        </thead>
+        <tbody id="uTableBody"><tr><td colspan="5" style="text-align:center;color:var(--muted)">جارِ التحميل…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;gap:10px;align-items:flex-end">
+      <div style="flex:1;min-width:200px">
         <label for="dhikrInput">🤲 كلمة الذكر في أعلى الموقع (اتركها فارغة لإخفائها)</label>
         <input id="dhikrInput" placeholder="سبحان الله وبحمده">
       </div>
-      <button type="button" class="good-btn" id="saveDhikrBtn" style="align-self:flex-end">💾 حفظ الكلمة</button>
+      <button type="button" class="good-btn" id="saveDhikrBtn">💾 حفظ الكلمة</button>
     </div>
   </div>
   <div class="stats">
@@ -577,7 +607,7 @@ const FIELDS = [
   ["phone","رقم التليفون"],["cargo","الحمولة"],["transport_license","ر ن (رخصة النقل)"],["trailer_license","ر م (رخصة المقطورة)"]
 ];
 const $ = id => document.getElementById(id);
-let files = [], records = [], manifests = [], editing = null;
+let files = [], records = [], manifests = [], editing = null, usersList = [];
 let inlineEditingId = null, selectedIds = new Set();
 let mUnlocked = false, mPassUsed = "", mLockTimer = null;
 let mViewDayMode = "today", stDayMode = "today", mEd = null, docUrls = [], loadingAll = false;
@@ -860,7 +890,10 @@ function canManageManifests() { return !!store.get("session") && !isEmp(); }
 function userBadge(s) {
   if (!s) return "";
   const u = String(s.username || "").trim().toLowerCase();
-  return (s.role === "admin" || u === "admin") ? "الأدمن" : ((s.role === "owner" || u === "elhofy") ? "الحوفي" : "المكتب");
+  if (s.role === "admin" || u === "admin") return "الأدمن";
+  if (u === "elhofy") return "الحوفي";
+  if (s.role === "owner") return "مدير";
+  return "موظف";
 }
 
 function isoDateOffset(days = 0) {
@@ -914,7 +947,7 @@ function show(view) {
   if (isEmp() && !$("mCreate").classList.contains("hidden")) document.querySelector('.pill[data-sub="mView"]').click();
   document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.view === view));
 
-  if (view === "admin") { renderAdmin(); loadAllData(); }
+  if (view === "admin") { renderAdmin(); loadAllData(); loadUsers(); }
   if (view === "stats") { renderStats(); loadAllData(); }
   if (view === "manifests") {
     updateLockUI();
@@ -938,6 +971,119 @@ $("loginBtn").onclick = e => busy(e.target, "دخول", async () => {
 });
 $("lp").onkeydown = e => { if (e.key === "Enter") $("loginBtn").click(); };
 $("logoutBtn").onclick = () => { localStorage.removeItem("session"); lockManifestBuilder(true); resetEmployee(); show("login"); };
+
+// ===== إدارة المستخدمين (أدمن فقط) =====
+function renderUsersTable() {
+  const me = String((store.get("session") || {}).username || "").toLowerCase();
+  const body = $("uTableBody");
+  if (!usersList.length) {
+    body.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted)">لا يوجد مستخدمون</td></tr>`;
+    return;
+  }
+  body.innerHTML = usersList.map(u => {
+    const isMe = String(u.username || "").toLowerCase() === me;
+    const uname = esc(u.username);
+    return `<tr>
+      <td dir="ltr" style="font-weight:800">${uname}${isMe ? ` <small style="color:var(--good)">(أنت)</small>` : ""}</td>
+      <td>${esc(u.name || "-")}</td>
+      <td>
+        <select class="u-role-sel" data-u="${uname}" style="width:auto;padding:4px 8px;font-size:12.5px" ${isMe ? "disabled" : ""}>
+          <option value="employee" ${u.role === "employee" ? "selected" : ""}>موظف</option>
+          <option value="owner" ${u.role === "owner" ? "selected" : ""}>مدير</option>
+          <option value="admin" ${u.role === "admin" ? "selected" : ""}>أدمن</option>
+        </select>
+      </td>
+      <td><span class="badge ${u.active ? "booked" : "unbooked"}">${u.active ? "مفعّل" : "موقوف"}</span></td>
+      <td>
+        <div class="row" style="gap:4px">
+          <button type="button" class="ghost u-pass-btn" data-u="${uname}">🔑 باسورد</button>
+          ${isMe ? "" : `
+            <button type="button" class="${u.active ? "amber" : "good-btn"} u-toggle-btn" data-u="${uname}" data-act="${u.active ? "0" : "1"}">${u.active ? "إيقاف" : "تفعيل"}</button>
+            <button type="button" class="danger u-del-btn" data-u="${uname}">🗑️</button>
+          `}
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+async function loadUsers() {
+  const s = store.get("session");
+  if (!s || s.role !== "admin") return;
+  try {
+    const d = await api({ action: "getUsers" });
+    usersList = d.users || [];
+    renderUsersTable();
+  } catch (err) {
+    $("uTableBody").innerHTML = `<tr><td colspan="5" style="color:var(--bad)">${esc(err.message)}</td></tr>`;
+  }
+}
+
+$("uReloadBtn").onclick = () => busy($("uReloadBtn"), "تحديث", loadUsers);
+$("uAddBtn").onclick = () => busy($("uAddBtn"), "إضافة", async () => {
+  const username = $("uNewName").value.trim().toLowerCase();
+  const name = $("uNewDisplay").value.trim();
+  const password = $("uNewPass").value.trim();
+  const role = $("uNewRole").value;
+  if (!username || !password) throw new Error("اكتب اسم المستخدم وكلمة المرور");
+  const d = await api({ action: "createUser", username, name, password, role });
+  if (d.user) usersList.push(d.user);
+  $("uNewName").value = ""; $("uNewDisplay").value = ""; $("uNewPass").value = ""; $("uNewRole").value = "employee";
+  renderUsersTable();
+  toast("تمت إضافة المستخدم بنجاح ✅", "ok");
+});
+
+$("uTableBody").onchange = async e => {
+  const sel = e.target.closest(".u-role-sel");
+  if (!sel) return;
+  const uname = sel.dataset.u;
+  const newRole = sel.value;
+  try {
+    await api({ action: "updateUser", username: uname, role: newRole });
+    const u = usersList.find(x => x.username === uname);
+    if (u) u.role = newRole;
+    toast("تم تغيير الدور ✅", "ok");
+  } catch (err) {
+    toast(err.message, "err");
+    renderUsersTable();
+  }
+};
+
+$("uTableBody").onclick = async e => {
+  const tog = e.target.closest(".u-toggle-btn");
+  if (tog) {
+    const uname = tog.dataset.u;
+    const nextActive = tog.dataset.act === "1";
+    return busy(tog, "", async () => {
+      await api({ action: "updateUser", username: uname, active: nextActive });
+      const u = usersList.find(x => x.username === uname);
+      if (u) u.active = nextActive;
+      renderUsersTable();
+      toast(nextActive ? "تم تفعيل الحساب ✅" : "تم إيقاف الحساب", "ok");
+    });
+  }
+  const passBtn = e.target.closest(".u-pass-btn");
+  if (passBtn) {
+    const uname = passBtn.dataset.u;
+    const newPass = prompt(`اكتب كلمة المرور الجديدة للمستخدم (${uname}):`);
+    if (newPass === null) return;
+    if (newPass.trim().length < 4) return toast("كلمة المرور 4 حروف على الأقل", "err");
+    return busy(passBtn, "", async () => {
+      await api({ action: "updateUser", username: uname, password: newPass.trim() });
+      toast("تم تغيير كلمة المرور ✅", "ok");
+    });
+  }
+  const delBtn = e.target.closest(".u-del-btn");
+  if (delBtn && confirm(`حذف المستخدم (${delBtn.dataset.u}) نهائياً؟`)) {
+    const uname = delBtn.dataset.u;
+    return busy(delBtn, "", async () => {
+      await api({ action: "deleteUser", username: uname });
+      usersList = usersList.filter(x => x.username !== uname);
+      renderUsersTable();
+      toast("تم حذف المستخدم ✅", "ok");
+    });
+  }
+};
 
 async function loadAllData() {
   if (loadingAll) return;
@@ -2047,9 +2193,4 @@ show(s ? (s.role === "admin" ? "admin" : (s.role === "owner" ? "manifests" : "em
 if (s) processSaveQueue();
 setInterval(() => {
   if (!store.get("session") || document.hidden || inlineEditingId !== null || mEd || $("docsDlg").open || $("editDlg").open || $("bulkDlg").open || bgCount > 0) return;
-  if (!$("manifests").classList.contains("hidden") || !$("admin").classList.contains("hidden") || !$("stats").classList.contains("hidden")) loadAllData();
-}, 60000);
-</script>
-<script src="extras.js"></script>
-</body>
-</html>
+  if (!$("manifests").classList.contains("hidden") || !$("admin").classList.contains("hidden") || !$("stats").classList.contains("hidden")) load
