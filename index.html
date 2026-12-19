@@ -435,7 +435,7 @@ const $ = id => document.getElementById(id);
 let files = [], records = [], manifests = [], editing = null;
 let inlineEditingId = null, selectedIds = new Set();
 let mUnlocked = false, mPassUsed = "", mLockTimer = null;
-let mViewDayMode = "today", mEd = null, docUrls = [];
+let mViewDayMode = "today", mEd = null, docUrls = [], loadingAll = false;
 
 const store = {
   get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -544,11 +544,11 @@ function show(view) {
   if (isEmp() && !$("mCreate").classList.contains("hidden")) document.querySelector('.pill[data-sub="mView"]').click();
   document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.view === view));
 
-  if (view === "admin") { renderAdmin(); loadAllData(false); }
+  if (view === "admin") { renderAdmin(); loadAllData(); }
   if (view === "manifests") {
     updateLockUI();
     renderManifestBuilder(); renderManifestsGallery(); renderDriversLookup();
-    loadAllData(false);
+    loadAllData();
   }
 }
 $("mainNav").onclick = e => { const btn = e.target.closest(".nav-tab"); if (btn) show(btn.dataset.view); };
@@ -567,6 +567,8 @@ $("lp").onkeydown = e => { if (e.key === "Enter") $("loginBtn").click(); };
 $("logoutBtn").onclick = () => { localStorage.removeItem("session"); lockManifestBuilder(true); resetEmployee(); show("login"); };
 
 async function loadAllData() {
+  if (loadingAll) return;
+  loadingAll = true;
   try {
     const [recRes, manRes] = await Promise.all([
       api({ action: "getRecords" }),
@@ -581,17 +583,45 @@ async function loadAllData() {
       renderManifestBuilder(); renderManifestsGallery(); renderDriversLookup();
     }
   } catch (e) { toast(e.message, "err"); }
+  finally { loadingAll = false; }
 }
 
 const OK = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+const toB64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(",")[1]); r.onerror = () => rej(new Error("تعذرت قراءة الملف")); r.readAsDataURL(f); });
+
+async function prepDocFile(f, maxDim = 1200, qual = 0.74) {
+  if (f.type === "application/pdf") return { name: f.name, mimeType: f.type, base64Data: await toB64(f) };
+  try {
+    const bmp = await createImageBitmap(f);
+    const sc = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    if (bmp.close) bmp.close();
+    return { name: (f.name || "مستند").replace(/\.[^.]+$/, "") + ".jpg", mimeType: "image/jpeg", base64Data: c.toDataURL("image/jpeg", qual).split(",")[1] };
+  } catch { return { name: f.name || "مستند", mimeType: f.type, base64Data: await toB64(f) }; }
+}
+
+// ضغط الصور مسبقاً في الخلفية فور إضافتها وتخزين الوعد لاستخدامه في OCR و Drive معاً
+function getPreparedFile(item) {
+  if (!item._prepPromise) item._prepPromise = prepDocFile(item.file, 1200, 0.74);
+  return item._prepPromise;
+}
+
 function addFiles(list) {
   let skip = 0;
-  for (const f of list) { if (OK.includes(f.type)) files.push({ file: f, url: URL.createObjectURL(f) }); else skip++; }
+  for (const f of list) {
+    if (OK.includes(f.type)) {
+      const item = { file: f, url: URL.createObjectURL(f), _prepPromise: null };
+      item._prepPromise = prepDocFile(f, 1200, 0.74);
+      files.push(item);
+    } else skip++;
+  }
   if (skip) toast(`تم تجاهل ${skip} ملف غير مدعوم`, "err");
   renderThumbs();
 }
 function renderThumbs() {
-  $("thumbs").innerHTML = files.map((f, i) => `<div class="th">${f.file.type.startsWith("image") ? `<img src="${f.url}" alt="">` : `📄<br>${esc(f.file.name)}`}<button data-i="${i}">✕</button></div>`).join("");
+  $("thumbs").innerHTML = files.map((f, i) => `<div class="th">${f.file.type.startsWith("image") ? `<img src="${f.url}" decoding="async" alt="">` : `📄<br>${esc(f.file.name)}`}<button data-i="${i}">✕</button></div>`).join("");
   $("extractBtn").disabled = !files.length;
 }
 $("thumbs").onclick = e => { const i = e.target.dataset.i; if (i !== undefined) { URL.revokeObjectURL(files[i].url); files.splice(i, 1); renderThumbs(); } };
@@ -607,19 +637,6 @@ document.addEventListener("paste", e => {
   if (imgs.length) { e.preventDefault(); addFiles(imgs); toast("تم لصق الصورة", "ok"); }
 });
 $("clearBtn").onclick = resetEmployee;
-const toB64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(",")[1]); r.onerror = () => rej(new Error("تعذرت قراءة الملف")); r.readAsDataURL(f); });
-
-async function prepDocFile(f, maxDim = 1500, qual = 0.78) {
-  if (f.type === "application/pdf") return { name: f.name, mimeType: f.type, base64Data: await toB64(f) };
-  try {
-    const bmp = await createImageBitmap(f);
-    const sc = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
-    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-    return { name: (f.name || "مستند").replace(/\.[^.]+$/, "") + ".jpg", mimeType: "image/jpeg", base64Data: c.toDataURL("image/jpeg", qual).split(",")[1] };
-  } catch { return { name: f.name || "مستند", mimeType: f.type, base64Data: await toB64(f) }; }
-}
 
 function fieldsHTML(prefix, data = {}, extra = false, instOnly = false) {
   const dateVal = normalizeIsoDate(data.created_at) || isoDateOffset(0);
@@ -630,31 +647,64 @@ function fieldsHTML(prefix, data = {}, extra = false, instOnly = false) {
   return h;
 }
 
-$("extractBtn").onclick = e => busy(e.target, "جارِ التحليل (3.8 Flash)", async () => {
-  const payload = await Promise.all(files.map(f => prepDocFile(f.file, 1400, 0.78)));
-  const d = await api({ action: "extractFiles", files: payload });
-  $("fields").innerHTML = fieldsHTML("f_", d.data || {}, false, true);
-  $("preview").innerHTML = files.map(f => f.file.type === "application/pdf" ? `<iframe src="${f.url}"></iframe>` : `<img src="${f.url}">`).join("");
-  goStep(2);
-  toast("تم التحليل — راجع البيانات", "ok");
-});
+$("extractBtn").onclick = async () => {
+  const btn = $("extractBtn");
+  const old = btn.innerHTML;
+  const started = Date.now();
+  btn.disabled = true;
+  const timer = setInterval(() => {
+    const sec = Math.floor((Date.now() - started) / 1000);
+    btn.innerHTML = `<span class="spin"></span> جارِ التحليل… ${sec}ث`;
+  }, 1000);
+  btn.innerHTML = `<span class="spin"></span> جارِ التحليل…`;
+  try {
+    const payload = await Promise.all(files.map(getPreparedFile));
+    const d = await api({ action: "extractFiles", files: payload });
+    $("fields").innerHTML = fieldsHTML("f_", d.data || {}, false, true);
+    $("preview").innerHTML = files.map(f => f.file.type === "application/pdf" ? `<iframe src="${f.url}"></iframe>` : `<img src="${f.url}" decoding="async">`).join("");
+    goStep(2);
+    const totalSec = ((Date.now() - started) / 1000).toFixed(1);
+    toast(`تم التحليل في ${totalSec} ثانية — راجع البيانات`, "ok");
+  } catch (e) {
+    toast(e.message, "err");
+  } finally {
+    clearInterval(timer);
+    btn.disabled = !files.length;
+    btn.innerHTML = old;
+  }
+};
 
-$("saveBtn").onclick = e => busy(e.target, "جارِ الإرسال", async () => {
+$("saveBtn").onclick = e => busy(e.target, "إرسال…", async () => {
   const record = {};
   FIELDS.forEach(([k]) => record[k] = $("f_" + k).value.trim());
   record.institution = $("f_institution").value.trim();
   record.created_at = $("f_created_at").value || isoDateOffset(0);
   record.created_by = (store.get("session") || {}).username || "";
+
+  // التقاط وعود الصور المضغوطة مسبقاً قبل مسح النموذج
+  const docsPromises = files.map(getPreparedFile);
+  const hasFiles = docsPromises.length > 0;
+
   const res = await api({ action: "createRecord", record });
-  if (res.id) { records.unshift({ ...record, id: String(res.id), _rowNumber: Number(res.id), ferry_name: "", manifest_date: "", has_docs: files.length > 0 }); }
-  if (files.length && res.id) {
-    Promise.all(files.map(f => prepDocFile(f.file, 1600, 0.8)))
-      .then(docFiles => api({ action: "saveDocs", id: res.id, expect_name: record.full_name, files: docFiles }))
+  const newId = String(res.id || "");
+  if (newId) {
+    records.unshift({ ...record, id: newId, _rowNumber: Number(newId), ferry_name: "", manifest_date: "", has_docs: hasFiles });
+    store.set("cache_records", records.slice(0, 300));
+  }
+
+  // مسح النموذج فوراً بدون انتظار رفع Drive أو إعادة جلب كامل الجداول
+  toast("تم إرسال وحفظ السائق ✅", "ok");
+  resetEmployee();
+
+  if (hasFiles && newId) {
+    Promise.all(docsPromises)
+      .then(docFiles => api({ action: "saveDocs", id: newId, expect_name: record.full_name, files: docFiles }))
+      .then(() => {
+        const rec = records.find(r => idOf(r) === newId);
+        if (rec) { rec.has_docs = true; store.set("cache_records", records.slice(0, 300)); }
+      })
       .catch(err => toast("حُفظت البيانات ولكن تعذر رفع المستندات: " + err.message, "err"));
   }
-  toast("تم حفظ السائق في أعلى القائمة", "ok");
-  resetEmployee();
-  loadAllData();
 });
 
 function resetEmployee() { files.forEach(f => URL.revokeObjectURL(f.url)); files = []; renderThumbs(); goStep(1); $("fields").innerHTML = ""; $("preview").innerHTML = ""; }
@@ -666,7 +716,7 @@ $("openNewDriverBtn").onclick = () => {
   $("newDriverDlg").showModal();
 };
 $("newDriverCancel").onclick = () => $("newDriverDlg").close();
-$("newDriverSave").onclick = e => busy(e.target, "جارِ الحفظ", async () => {
+$("newDriverSave").onclick = e => busy(e.target, "حفظ…", async () => {
   const record = {};
   FIELDS.forEach(([k]) => record[k] = $("nd_" + k).value.trim());
   record.institution = $("nd_institution").value.trim();
@@ -674,11 +724,11 @@ $("newDriverSave").onclick = e => busy(e.target, "جارِ الحفظ", async ()
   record.created_by = (store.get("session") || {}).username || "";
   if (!record.full_name && !record.company && !record.transport_license) throw new Error("اكتب اسم السائق أو الشركة على الأقل");
   const res = await api({ action: "createRecord", record });
-  records.unshift({ ...record, id: String(res.id || Date.now()), ferry_name: "", manifest_date: "", has_docs: false });
+  records.unshift({ ...record, id: String(res.id || Date.now()), _rowNumber: Number(res.id || 0), ferry_name: "", manifest_date: "", has_docs: false });
+  store.set("cache_records", records.slice(0, 300));
   $("newDriverDlg").close();
   renderDriversLookup();
-  toast("تمت إضافة السائق وظهوره أول واحد فوق", "ok");
-  loadAllData();
+  toast("تمت إضافة السائق وظهوره أول واحد فوق ✅", "ok");
 });
 
 const idOf = r => String(r.id ?? r.row ?? r.rowNumber ?? "");
@@ -1015,7 +1065,7 @@ async function openDocs(rid) {
     docUrls.forEach(u => URL.revokeObjectURL(u)); docUrls = [];
     const list = d.files || [];
     if (!list.length) { $("docsBody").innerHTML = `<div style="text-align:center;padding:18px">لا توجد مستندات</div>`; return; }
-    $("docsBody").innerHTML = `<div class="doc-grid">${list.map(f => { const u = URL.createObjectURL(b64Blob(f.data, f.mimeType)); docUrls.push(u); return f.mimeType.startsWith("image/") ? `<img src="${u}">` : `<a class="doc-link" href="${u}" target="_blank">📄 ${esc(f.name)}</a>`; }).join("")}</div>`;
+    $("docsBody").innerHTML = `<div class="doc-grid">${list.map(f => { const u = URL.createObjectURL(b64Blob(f.data, f.mimeType)); docUrls.push(u); return f.mimeType.startsWith("image/") ? `<img src="${u}" decoding="async">` : `<a class="doc-link" href="${u}" target="_blank">📄 ${esc(f.name)}</a>`; }).join("")}</div>`;
   } catch (err) { $("docsBody").textContent = err.message; }
 }
 $("docsBody").onclick = e => { if (e.target.tagName === "IMG") openLb(e.target.src); };
@@ -1025,7 +1075,7 @@ $("docsFileIn").onchange = async e => {
   const picked = [...e.target.files]; e.target.value = ""; if (!picked.length) return;
   const rid = $("docsAdd").dataset.id, rec = records.find(x => idOf(x) === String(rid));
   await busy($("docsAdd"), "رفع", async () => {
-    const docFiles = await Promise.all(picked.filter(f => OK.includes(f.type)).map(f => prepDocFile(f, 1600, 0.8)));
+    const docFiles = await Promise.all(picked.filter(f => OK.includes(f.type)).map(f => prepDocFile(f, 1280, 0.74)));
     await api({ action: "saveDocs", id: String(rid), expect_name: rec ? rec.full_name : undefined, files: docFiles });
     toast("تم الحفظ", "ok"); await openDocs(rid);
   });
