@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E3A52">
+<meta name="application-name" content="العماد">
+<meta name="apple-mobile-web-app-title" content="العماد">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>العماد للتخليص الجمركي | منظومة السائقين وكشوفات العبارات</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E3A52'/%3E%3Crect x='22' y='14' width='20' height='10' rx='3' fill='%23FFFFFF'/%3E%3Crect x='28' y='8' width='8' height='7' rx='2' fill='%23A3E635'/%3E%3Cpath d='M12 34l5-11h30l5 11H12z' fill='%23FFFFFF'/%3E%3Cpath d='M10 38h44l-5 10H15l-5-10z' fill='%232563EB'/%3E%3Cpath d='M10 54c4 2 8 2 12 0s8-2 12 0 8 2 12 0 8-2 8 0' stroke='%23A3E635' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="shortcut icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E3A52'/%3E%3Crect x='22' y='14' width='20' height='10' rx='3' fill='%23FFFFFF'/%3E%3Crect x='28' y='8' width='8' height='7' rx='2' fill='%23A3E635'/%3E%3Cpath d='M12 34l5-11h30l5 11H12z' fill='%23FFFFFF'/%3E%3Cpath d='M10 38h44l-5 10H15l-5-10z' fill='%232563EB'/%3E%3Cpath d='M10 54c4 2 8 2 12 0s8-2 12 0 8 2 12 0 8-2 8 0' stroke='%23A3E635' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" id="favSvg" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E3A52'/%3E%3Crect x='22' y='14' width='20' height='10' rx='3' fill='%23FFFFFF'/%3E%3Crect x='28' y='8' width='8' height='7' rx='2' fill='%23A3E635'/%3E%3Cpath d='M12 34l5-11h30l5 11H12z' fill='%23FFFFFF'/%3E%3Cpath d='M10 38h44l-5 10H15l-5-10z' fill='%232563EB'/%3E%3Cpath d='M10 54c4 2 8 2 12 0s8-2 12 0 8 2 12 0 8-2 8 0' stroke='%23A3E635' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
 <style>
@@ -81,7 +84,10 @@ header #logoutBtn{background:var(--nav-pill-bg);color:var(--nav-pill-ink);border
 .who{font-size:11.5px;font-weight:700;background:rgba(255,255,255,.16);padding:2px 9px;border-radius:var(--radius-pill)}
 .sync-pill{font-size:11.5px;font-weight:700;background:rgba(245,158,11,.28);color:#FEF3C7;padding:2px 9px;border-radius:var(--radius-pill)}
 .sync-pill.err{background:rgba(220,38,38,.45);color:#FEE2E2}
-main{max-width:1320px;margin:0 auto;padding:14px 12px 48px}
+.dhikr-wrap{max-width:1320px;margin:10px auto 0;padding:0 12px;text-align:center}
+.dhikr-pill{display:inline-flex;align-items:center;gap:8px;padding:4px 18px;border-radius:var(--radius-pill);background:rgba(5,150,105,.10);border:1px solid rgba(5,150,105,.24);color:var(--good);font-weight:800;font-size:13.5px;letter-spacing:.1px}
+html[data-theme=dark] .dhikr-pill{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.28)}
+main{max-width:1320px;margin:0 auto;padding:12px 12px 48px}
 .card{background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:var(--radius-card);padding:16px;margin-bottom:14px;box-shadow:var(--shadow-soft)}
 .card h2,.card h3{margin:0 0 10px;font-weight:800;font-size:15.5px}
 button{font:inherit;font-size:13px;font-weight:700;border:1px solid transparent;border-radius:var(--radius-btn);padding:6px 13px;cursor:pointer;background:var(--btn-primary-bg);color:var(--btn-primary-ink)}
@@ -104,8 +110,9 @@ label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bot
 .steps{display:flex;gap:8px;margin-bottom:12px}
 .steps span{padding:4px 12px;border-radius:var(--radius-pill);border:1px solid var(--glass-border);background:var(--glass-bg);font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}
 .steps span.on{background:var(--btn-primary-bg);color:var(--btn-primary-ink)}
-#drop{border:1.5px dashed var(--accent-blue);border-radius:var(--radius-card);padding:34px 14px;text-align:center;cursor:pointer;background:rgba(37,99,235,.04)}
-#drop b{display:block;font-size:15px;margin-bottom:4px}
+#drop,#bulkDrop{border:1.5px dashed var(--accent-blue);border-radius:var(--radius-card);padding:34px 14px;text-align:center;cursor:pointer;background:rgba(37,99,235,.04)}
+#bulkDrop{padding:20px 14px}
+#drop b,#bulkDrop b{display:block;font-size:15px;margin-bottom:4px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin:12px 0}
 .th{position:relative;border:1px solid var(--glass-border);border-radius:8px;overflow:hidden;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;font-size:11.5px}
 .th img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;cursor:zoom-in}
@@ -141,6 +148,9 @@ td button{padding:4px 9px;font-size:12px}
 .cell-phone{direction:ltr;unicode-bidi:embed;font-weight:700;font-family:monospace}
 .cell-cargo{font-weight:800;color:var(--bad)}
 .inline-in{padding:4px 7px;font-size:12.5px;min-width:80px;border:1px solid var(--accent-blue)}
+.bulk-in{padding:4px 6px;font-size:12px;min-width:95px}
+.bulk-in.narrow{min-width:65px}
+.bulk-in.wide{min-width:140px}
 .mobile-cards-list{display:none}
 .drv-card{background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:10px;padding:12px;margin-bottom:10px}
 .drv-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;margin-bottom:8px;border-bottom:1px solid var(--line-subtle)}
@@ -175,6 +185,7 @@ html[data-theme=dark] .drv-kv{background:rgba(255,255,255,.04)}
 dialog{border:1px solid var(--glass-border);border-radius:12px;background:var(--glass-bg-strong);color:var(--ink);padding:18px;box-shadow:var(--shadow-float);width:min(620px,95vw);max-height:90vh;overflow:auto}
 dialog::backdrop{background:rgba(11,18,32,.55)}
 #mEdDlg{width:min(760px,96vw);max-height:90vh;overflow:auto}
+#bulkDlg{width:min(1180px,97vw);max-height:92vh;overflow:auto}
 #lb{width:96vw;max-width:96vw;height:92vh;max-height:92vh;padding:0;background:transparent;border:0;box-shadow:none;overflow:hidden}
 #lbStage{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
 #lbImg{max-width:92%;max-height:86%;border-radius:8px;background:#fff;cursor:grab}
@@ -204,6 +215,10 @@ dialog::backdrop{background:rgba(11,18,32,.55)}
       <button class="ghost hidden" id="logoutBtn">خروج</button>
     </div>
   </header>
+</div>
+
+<div class="dhikr-wrap" id="dhikrWrap">
+  <span class="dhikr-pill" id="dhikrText">سبحان الله وبحمده</span>
 </div>
 
 <main>
@@ -323,7 +338,10 @@ dialog::backdrop{background:rgba(11,18,32,.55)}
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:10px">
         <h3 style="margin:0">🔍 البحث في السائقين</h3>
-        <button type="button" class="good-btn" id="openNewDriverBtn">➕ تسجيل سائق جديد</button>
+        <div class="row">
+          <button type="button" class="amber" id="openBulkBtn">📥 استيراد جدول من صورة</button>
+          <button type="button" class="good-btn" id="openNewDriverBtn">➕ تسجيل سائق جديد</button>
+        </div>
       </div>
       <div class="no-print" id="dFilters"></div>
       <div class="res-count" id="dCount"></div>
@@ -346,6 +364,15 @@ dialog::backdrop{background:rgba(11,18,32,.55)}
 </section>
 
 <section id="admin" class="hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;gap:10px">
+      <div style="flex:1;min-width:220px">
+        <label for="dhikrInput">🤲 كلمة الذكر في أعلى الموقع (اتركها فارغة لإخفائها)</label>
+        <input id="dhikrInput" placeholder="سبحان الله وبحمده">
+      </div>
+      <button type="button" class="good-btn" id="saveDhikrBtn" style="align-self:flex-end">💾 حفظ الكلمة</button>
+    </div>
+  </div>
   <div class="stats">
     <div class="card stat"><div class="stat-info"><span>إجمالي السجلات</span><strong id="stTotal">0</strong></div><div class="stat-ico">📋</div></div>
     <div class="card stat"><div class="stat-info"><span>سجلات اليوم</span><strong id="stToday">0</strong></div><div class="stat-ico">📅</div></div>
@@ -370,6 +397,40 @@ dialog::backdrop{background:rgba(11,18,32,.55)}
   <div class="row" style="margin-top:14px;justify-content:flex-end">
     <button type="button" class="ghost" id="newDriverCancel">إلغاء</button>
     <button type="button" class="good-btn" id="newDriverSave">حفظ السائق</button>
+  </div>
+</dialog>
+
+<dialog id="bulkDlg">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <h3 style="margin:0">📥 استيراد جدول سواقين كامل من صورة</h3>
+    <button type="button" class="ghost" id="bulkClose">✕</button>
+  </div>
+  <div id="bulkDrop" tabindex="0">
+    <b>اضغط لاختيار صورة الكشف / الجدول (أو اسحبها هنا)</b>
+    <small>يدعم صور جدول الإكسيل مباشرة ويقرأ كل السائقين + تاريخ التسجيل من أعلى الجدول</small>
+  </div>
+  <input type="file" id="bulkFileIn" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
+  <div id="bulkMeta" class="row hidden" style="margin-top:10px">
+    <div style="min-width:160px"><label for="bulkDate">تاريخ التسجيل لجميع الصفوف</label><input type="date" id="bulkDate"></div>
+    <span class="badge booked" id="bulkInfo"></span>
+    <button type="button" class="ghost" id="bulkRepickBtn" style="margin-inline-start:auto">🔄 صورة أخرى</button>
+  </div>
+  <div id="bulkPreviewWrap" class="hidden" style="margin-top:10px">
+    <div class="tbl" style="max-height:52vh;overflow:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>المصدر</th><th>الفاتورة</th><th>الوجهة</th><th>السائق</th>
+            <th>ر ن</th><th>ر م</th><th>التليفون</th><th>الحمولة</th><th>تاريخ الوصول</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="bulkBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="row" style="margin-top:12px;justify-content:flex-end">
+    <button type="button" class="ghost" id="bulkCancelBtn">إلغاء</button>
+    <button type="button" class="good-btn hidden" id="bulkSaveBtn">✅ إضافة كل السواقين</button>
   </div>
 </dialog>
 
@@ -434,6 +495,7 @@ dialog::backdrop{background:rgba(11,18,32,.55)}
 <script>
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzCfd8_iQZHHyUooc4Y5swmOsrjWzUFw6OaKNR2cFUuNvJv94RMhrp16MQpfuFLHQkY/exec";
 const LOCK_TIMEOUT_MS = 5 * 60 * 1000;
+const DEFAULT_DHIKR = "سبحان الله وبحمده";
 const FIELDS = [
   ["company","الشركة"],["full_name","الاسم"],["invoice_number","رقم الفاتورة"],["destination","الوجهة"],
   ["phone","رقم التليفون"],["cargo","الحمولة"],["transport_license","ر ن (رخصة النقل)"],["trailer_license","ر م (رخصة المقطورة)"]
@@ -443,6 +505,7 @@ let files = [], records = [], manifests = [], editing = null;
 let inlineEditingId = null, selectedIds = new Set();
 let mUnlocked = false, mPassUsed = "", mLockTimer = null;
 let mViewDayMode = "today", mEd = null, docUrls = [], loadingAll = false;
+let bulkRows = [];
 
 const store = {
   get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -450,8 +513,119 @@ const store = {
 };
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 
+// ===== توليد أيقونات PNG عالية الدقة + Web App Manifest لاختصار سطح المكتب والموبايل =====
+(function initAppIcon() {
+  try {
+    function drawIcon(size) {
+      const c = document.createElement("canvas");
+      c.width = size; c.height = size;
+      const ctx = c.getContext("2d");
+      const s = size / 64;
+      const rRect = (x, y, w, h, r, fill) => {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.roundRect(x * s, y * s, w * s, h * s, r * s);
+        ctx.fill();
+      };
+      // خلفية كحلي بحري
+      rRect(0, 0, 64, 64, 14, "#1E3A52");
+      // مدخنة خضراء
+      rRect(27, 8, 10, 8, 2.5, "#A3E635");
+      // كابينة بيضاء
+      rRect(19, 15, 26, 11, 3, "#FFFFFF");
+      // شبابيك الكابينة
+      rRect(23, 18.5, 4.5, 4, 1, "#1E3A52");
+      rRect(29.75, 18.5, 4.5, 4, 1, "#1E3A52");
+      rRect(36.5, 18.5, 4.5, 4, 1, "#1E3A52");
+      // جسم العبارة العلوي
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.moveTo(11 * s, 35 * s);
+      ctx.lineTo(16 * s, 25 * s);
+      ctx.lineTo(48 * s, 25 * s);
+      ctx.lineTo(53 * s, 35 * s);
+      ctx.closePath();
+      ctx.fill();
+      // بدن السفينة الأزرق
+      ctx.fillStyle = "#2563EB";
+      ctx.beginPath();
+      ctx.moveTo(9 * s, 36.5 * s);
+      ctx.lineTo(55 * s, 36.5 * s);
+      ctx.lineTo(49.5 * s, 47.5 * s);
+      ctx.lineTo(14.5 * s, 47.5 * s);
+      ctx.closePath();
+      ctx.fill();
+      // موجة البحر
+      ctx.strokeStyle = "#A3E635";
+      ctx.lineWidth = 4 * s;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(10 * s, 53.5 * s);
+      ctx.quadraticCurveTo(16 * s, 57 * s, 22 * s, 53.5 * s);
+      ctx.quadraticCurveTo(28 * s, 50 * s, 34 * s, 53.5 * s);
+      ctx.quadraticCurveTo(40 * s, 57 * s, 46 * s, 53.5 * s);
+      ctx.quadraticCurveTo(51 * s, 51 * s, 54 * s, 53.5 * s);
+      ctx.stroke();
+      return c.toDataURL("image/png");
+    }
+    const png192 = drawIcon(192);
+    const png512 = drawIcon(512);
+    const addLink = (rel, href, type, sizes) => {
+      const l = document.createElement("link");
+      l.rel = rel; l.href = href;
+      if (type) l.type = type;
+      if (sizes) l.sizes = sizes;
+      document.head.appendChild(l);
+    };
+    addLink("icon", png192, "image/png", "192x192");
+    addLink("apple-touch-icon", png192, "image/png", "180x180");
+    const manifest = {
+      name: "العماد للتخليص الجمركي",
+      short_name: "العماد",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#1E3A52",
+      theme_color: "#1E3A52",
+      icons: [
+        { src: png192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+        { src: png512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+      ]
+    };
+    const ml = document.createElement("link");
+    ml.rel = "manifest";
+    ml.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest));
+    document.head.appendChild(ml);
+  } catch (e) {}
+})();
+
+// ===== كلمة الذكر (قابلة للتغيير من الأدمن) =====
+function applyDhikr(text) {
+  const val = (text === undefined || text === null) ? DEFAULT_DHIKR : String(text).trim();
+  store.set("site_dhikr", val);
+  $("dhikrText").textContent = val;
+  $("dhikrWrap").classList.toggle("hidden", !val);
+  if ($("dhikrInput") && document.activeElement !== $("dhikrInput")) {
+    $("dhikrInput").value = val;
+  }
+}
+const savedDhikr = localStorage.getItem("site_dhikr");
+applyDhikr(savedDhikr === null ? DEFAULT_DHIKR : store.get("site_dhikr"));
+
 records = store.get("cache_records") || [];
 manifests = store.get("cache_manifests") || [];
+
+// ===== طابور متسلسل في الخلفية للمسح والتعديل الفوري بدون تضارب صفوف =====
+let bgChain = Promise.resolve();
+let bgCount = 0;
+function enqueueBg(label, fn, onError) {
+  bgCount++;
+  updateSyncBadge();
+  bgChain = bgChain.then(async () => {
+    try { await fn(); }
+    catch (err) { if (onError) onError(err); }
+    finally { bgCount = Math.max(0, bgCount - 1); updateSyncBadge(); }
+  });
+}
 
 // ===== طابور الإرسال الفوري في الخلفية (Instant Save Queue) =====
 const pendingDocsMap = new Map();
@@ -464,17 +638,17 @@ function persistPendingQueue() {
 function updateSyncBadge() {
   const b = $("syncBadge");
   if (!b) return;
-  const n = pendingQueue.length;
+  const n = pendingQueue.length + bgCount;
   if (!n) { b.classList.add("hidden"); b.classList.remove("err"); return; }
   const hasErr = pendingQueue.some(x => x._err);
   b.classList.remove("hidden");
   b.classList.toggle("err", hasErr);
-  b.textContent = hasErr ? `⚠️ ${n} بانتظار إعادة الإرسال` : `⏳ جارِ حفظ ${n}`;
+  b.textContent = hasErr ? `⚠️ ${pendingQueue.length} بانتظار إعادة الإرسال` : `⏳ جارِ الحفظ (${n})`;
 }
 window.addEventListener("beforeunload", e => {
-  if (pendingQueue.length > 0 && store.get("session")) {
+  if ((pendingQueue.length > 0 || bgCount > 0) && store.get("session")) {
     e.preventDefault();
-    e.returnValue = "لسه فيه سائقين بيتحفظوا في الشيت";
+    e.returnValue = "لسه فيه عمليات بتتحفظ في الشيت";
   }
 });
 
@@ -484,13 +658,7 @@ function enqueueCreateRecord(record, docsPromises) {
   if (hasFiles) pendingDocsMap.set(tmpId, docsPromises);
 
   records.unshift({
-    ...record,
-    id: tmpId,
-    _rowNumber: 0,
-    ferry_name: "",
-    manifest_date: "",
-    has_docs: hasFiles,
-    _syncing: true
+    ...record, id: tmpId, _rowNumber: 0, ferry_name: "", manifest_date: "", has_docs: hasFiles, _syncing: true
   });
   store.set("cache_records", records.slice(0, 300));
 
@@ -671,6 +839,7 @@ function show(view) {
   $("tabAdmin").classList.toggle("hidden", !(s && s.role === "admin"));
   $("tabUpload").classList.toggle("hidden", noUpload);
   $("openNewDriverBtn").classList.toggle("hidden", noUpload);
+  $("openBulkBtn").classList.toggle("hidden", noUpload);
   document.querySelector('.pill[data-sub="mCreate"]').classList.toggle("hidden", isEmp());
   if (isEmp() && !$("mCreate").classList.contains("hidden")) document.querySelector('.pill[data-sub="mView"]').click();
   document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.view === view));
@@ -687,6 +856,7 @@ $("loginBtn").onclick = e => busy(e.target, "دخول", async () => {
   const username = $("lu").value.trim(), password = $("lp").value;
   if (!username || !password) throw new Error("اكتب اسم المستخدم وكلمة المرور");
   const d = await api({ action: "login", username, password });
+  if (d.dhikr !== undefined) applyDhikr(d.dhikr);
   const u = d.user || d;
   const rawRole = String(u.role || "").trim().toLowerCase();
   const role = (rawRole === "admin" || rawRole === "owner") ? rawRole : "employee";
@@ -703,20 +873,16 @@ async function loadAllData() {
   loadingAll = true;
   try {
     await processSaveQueue();
+    if (bgCount > 0) await bgChain;
     const [recRes, manRes] = await Promise.all([
       api({ action: "getRecords" }),
       api({ action: "getManifests" }).catch(() => ({ manifests: [] }))
     ]);
+    if (recRes.dhikr !== undefined) applyDhikr(recRes.dhikr);
     const serverRecords = recRes.records || recRes.data || [];
     const localPending = pendingQueue.map(it => ({
-      ...it.record,
-      id: it.tmpId,
-      _rowNumber: 0,
-      ferry_name: "",
-      manifest_date: "",
-      has_docs: !!it.hasFiles,
-      _syncing: !it._err,
-      _syncError: !!it._err
+      ...it.record, id: it.tmpId, _rowNumber: 0, ferry_name: "", manifest_date: "",
+      has_docs: !!it.hasFiles, _syncing: !it._err, _syncError: !!it._err
     }));
     records = localPending.concat(serverRecords);
     manifests = manRes.allManifests || manRes.manifests || [];
@@ -815,7 +981,7 @@ $("extractBtn").onclick = async () => {
   }
 };
 
-// ===== إرسال فوري لحظي بدون انتظار السيرفر أو رفع Drive =====
+// ===== إرسال فوري لحظي =====
 $("saveBtn").onclick = () => {
   const btn = $("saveBtn");
   if (btn.disabled) return;
@@ -828,7 +994,6 @@ $("saveBtn").onclick = () => {
   record.created_by = (store.get("session") || {}).username || "";
 
   const docsPromises = files.map(getPreparedFile);
-
   enqueueCreateRecord(record, docsPromises);
   toast("تم إرسال السائق فوراً ✅", "ok");
   resetEmployee();
@@ -857,6 +1022,138 @@ $("newDriverSave").onclick = () => {
   $("newDriverDlg").close();
   toast("تم تسجيل السائق فوراً ✅", "ok");
 };
+
+// ===== استيراد جدول سواقين كامل من صورة =====
+function resetBulkDlg() {
+  bulkRows = [];
+  $("bulkBody").innerHTML = "";
+  $("bulkMeta").classList.add("hidden");
+  $("bulkPreviewWrap").classList.add("hidden");
+  $("bulkSaveBtn").classList.add("hidden");
+  $("bulkDrop").classList.remove("hidden");
+  $("bulkDrop").innerHTML = `<b>اضغط لاختيار صورة الكشف / الجدول (أو اسحبها هنا)</b><small>يدعم صور جدول الإكسيل مباشرة ويقرأ كل السائقين + تاريخ التسجيل من أعلى الجدول</small>`;
+}
+function renderBulkTable() {
+  $("bulkBody").innerHTML = bulkRows.map((r, i) => `<tr>
+    <td>${i + 1}</td>
+    <td><input class="bulk-in" data-bi="${i}" data-bk="company" value="${esc(r.company)}"></td>
+    <td><input class="bulk-in narrow" data-bi="${i}" data-bk="invoice_number" value="${esc(r.invoice_number)}"></td>
+    <td><input class="bulk-in narrow" data-bi="${i}" data-bk="destination" value="${esc(r.destination)}"></td>
+    <td><input class="bulk-in wide" data-bi="${i}" data-bk="full_name" value="${esc(r.full_name)}"></td>
+    <td><input class="bulk-in narrow" data-bi="${i}" data-bk="transport_license" value="${esc(r.transport_license)}"></td>
+    <td><input class="bulk-in narrow" data-bi="${i}" data-bk="trailer_license" value="${esc(r.trailer_license)}"></td>
+    <td><input class="bulk-in" data-bi="${i}" data-bk="phone" dir="ltr" value="${esc(r.phone)}"></td>
+    <td><input class="bulk-in" data-bi="${i}" data-bk="cargo" value="${esc(r.cargo)}"></td>
+    <td><input class="bulk-in" type="date" data-bi="${i}" data-bk="arrival_date" value="${esc(normalizeIsoDate(r.arrival_date))}"></td>
+    <td><button type="button" class="danger" data-brm="${i}">✕</button></td>
+  </tr>`).join("");
+  $("bulkSaveBtn").textContent = `✅ إضافة كل السواقين (${bulkRows.length})`;
+  $("bulkSaveBtn").classList.toggle("hidden", !bulkRows.length);
+}
+async function handleBulkFile(file) {
+  if (!file || !OK.includes(file.type)) return toast("اختر صورة JPG/PNG/WEBP أو PDF", "err");
+  const started = Date.now();
+  $("bulkDrop").innerHTML = `<b><span class="spin"></span> جارِ قراءة كل صفوف الجدول…</b><small>انتظر ثواني معدودة</small>`;
+  try {
+    // دقة أعلى (2000px) فقط لاستيراد الجدول الكثيف لوضوح الأرقام الصغيرة
+    const prep = await prepDocFile(file, 2000, 0.85);
+    const d = await api({ action: "extractSheet", file: prep });
+    bulkRows = (d.rows || []).map(r => ({ ...r }));
+    $("bulkDate").value = d.sheet_date || isoDateOffset(0);
+    const ferryTxt = d.ferry_name ? ` | العبارة: ${d.ferry_name}` : "";
+    $("bulkInfo").textContent = `تم قراءة ${bulkRows.length} سائق في ${((Date.now() - started) / 1000).toFixed(1)}ث${ferryTxt}`;
+    $("bulkDrop").classList.add("hidden");
+    $("bulkMeta").classList.remove("hidden");
+    $("bulkPreviewWrap").classList.remove("hidden");
+    renderBulkTable();
+    toast(`تم تفريغ ${bulkRows.length} سائق — راجعهم واضغط إضافة ✅`, "ok");
+  } catch (err) {
+    resetBulkDlg();
+    toast(err.message, "err");
+  }
+}
+$("openBulkBtn").onclick = () => { resetBulkDlg(); $("bulkDlg").showModal(); };
+$("bulkClose").onclick = () => $("bulkDlg").close();
+$("bulkCancelBtn").onclick = () => $("bulkDlg").close();
+$("bulkRepickBtn").onclick = () => { resetBulkDlg(); $("bulkFileIn").click(); };
+$("bulkDrop").onclick = () => $("bulkFileIn").click();
+$("bulkFileIn").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) handleBulkFile(f); };
+["dragenter", "dragover"].forEach(ev => $("bulkDrop").addEventListener(ev, e => { e.preventDefault(); $("bulkDrop").style.borderColor = "#059669"; }));
+["dragleave", "drop"].forEach(ev => $("bulkDrop").addEventListener(ev, e => { e.preventDefault(); $("bulkDrop").style.borderColor = ""; }));
+$("bulkDrop").addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) handleBulkFile(f); });
+$("bulkBody").oninput = e => {
+  const i = e.target.dataset.bi, k = e.target.dataset.bk;
+  if (i !== undefined && k && bulkRows[i]) bulkRows[i][k] = e.target.value.trim();
+};
+$("bulkBody").onclick = e => {
+  const rm = e.target.dataset.brm;
+  if (rm !== undefined) { bulkRows.splice(Number(rm), 1); renderBulkTable(); }
+};
+$("bulkSaveBtn").onclick = () => {
+  if (!bulkRows.length) return;
+  const regDate = $("bulkDate").value || isoDateOffset(0);
+  const actor = (store.get("session") || {}).username || "";
+  const batch = bulkRows.map(r => ({
+    company: r.company || "",
+    destination: r.destination || "",
+    invoice_number: r.invoice_number || "",
+    full_name: r.full_name || "",
+    transport_license: r.transport_license || "",
+    trailer_license: r.trailer_license || "",
+    phone: r.phone || "",
+    cargo: r.cargo || "",
+    institution: r.institution || "",
+    arrival_date: r.arrival_date || "",
+    created_at: regDate,
+    created_by: actor
+  }));
+  const stamp = Date.now();
+  const tmpIds = batch.map((_, idx) => `tmp_b_${stamp}_${idx}`);
+  const optimistic = batch.map((r, idx) => ({
+    ...r, id: tmpIds[idx], _rowNumber: 0, ferry_name: "", manifest_date: "", has_docs: false, _syncing: true
+  })).reverse();
+  records = optimistic.concat(records);
+  store.set("cache_records", records.slice(0, 300));
+  $("bulkDlg").close();
+  refreshVisibleTables();
+  toast(`تمت إضافة ${batch.length} سائق فوراً ✅`, "ok");
+
+  enqueueBg("bulk_create", async () => {
+    const res = await api({ action: "createRecordsBulk", records: batch });
+    const ids = res.ids || [];
+    tmpIds.forEach((tid, idx) => {
+      const localRec = records.find(x => idOf(x) === tid);
+      if (localRec && ids[idx]) {
+        localRec.id = String(ids[idx]);
+        localRec._rowNumber = Number(ids[idx]);
+        localRec._syncing = false;
+      }
+    });
+    store.set("cache_records", records.slice(0, 300));
+    refreshVisibleTables();
+  }, err => {
+    const tmpSet = new Set(tmpIds);
+    records = records.filter(x => !tmpSet.has(idOf(x)));
+    store.set("cache_records", records.slice(0, 300));
+    refreshVisibleTables();
+    toast("تعذر حفظ الجدول في الشيت: " + err.message, "err");
+  });
+};
+
+// ===== حفظ كلمة الذكر من الأدمن =====
+$("saveDhikrBtn").onclick = e => busy(e.target, "حفظ", async () => {
+  const txt = $("dhikrInput").value.trim();
+  const prev = store.get("site_dhikr");
+  applyDhikr(txt);
+  try {
+    const d = await api({ action: "setDhikr", dhikr: txt });
+    applyDhikr(d.dhikr);
+    toast(d.dhikr ? "تم تحديث كلمة الذكر ✅" : "تم إخفاء كلمة الذكر", "ok");
+  } catch (err) {
+    applyDhikr(prev === null ? DEFAULT_DHIKR : prev);
+    throw err;
+  }
+});
 
 const idOf = r => String(r.id ?? r.row ?? r.rowNumber ?? "");
 const isTempId = id => String(id || "").startsWith("tmp_");
@@ -890,6 +1187,91 @@ const itemFromRecord = (r, idx) => ({
 function liveItem(it) {
   const rec = records.find(r => idOf(r) === String(it.id ?? ""));
   return { ...it, institution: rec ? (rec.institution || "") : (it.institution || ""), arrival_date: rec ? (rec.arrival_date || "") : (it.arrival_date || "") };
+}
+
+// ===== دوال المسح الفوري (0ms) مع التراجع التلقائي لو حصل خطأ =====
+function instantDeleteDriver(rid) {
+  if (!guardSynced(rid)) return;
+  const idx = records.findIndex(r => idOf(r) === String(rid));
+  if (idx === -1) return;
+  const removed = records.splice(idx, 1)[0];
+  selectedIds.delete(String(rid));
+  store.set("cache_records", records.slice(0, 300));
+  refreshVisibleTables();
+  toast("تم حذف السائق فوراً ✅", "ok");
+
+  enqueueBg("del_drv", async () => {
+    await api({ action: "deleteRecord", id: String(rid), expect_name: removed.full_name });
+  }, err => {
+    records.splice(Math.min(idx, records.length), 0, removed);
+    store.set("cache_records", records.slice(0, 300));
+    refreshVisibleTables();
+    toast("تعذر حذف السائق: " + err.message, "err");
+  });
+}
+
+function instantDeleteManifest(mid) {
+  const mIdx = manifests.findIndex(m => String(m.manifest_id) === String(mid));
+  if (mIdx === -1) return;
+  const removed = manifests.splice(mIdx, 1)[0];
+  const affected = [];
+  const itemIds = new Set((removed.items || []).map(it => String(it.id)));
+  records.forEach(r => {
+    if (itemIds.has(idOf(r))) {
+      affected.push({ rec: r, ferry: r.ferry_name, mdate: r.manifest_date });
+      r.ferry_name = ""; r.manifest_date = "";
+    }
+  });
+  store.set("cache_manifests", manifests.slice(0, 100));
+  store.set("cache_records", records.slice(0, 300));
+  renderManifestsGallery();
+  refreshVisibleTables();
+  toast("تم حذف الكشف فوراً ✅", "ok");
+
+  enqueueBg("del_man", async () => {
+    await api({ action: "deleteManifest", manifest_id: String(mid), passcode: mPassUsed });
+  }, err => {
+    manifests.splice(Math.min(mIdx, manifests.length), 0, removed);
+    affected.forEach(a => { a.rec.ferry_name = a.ferry; a.rec.manifest_date = a.mdate; });
+    store.set("cache_manifests", manifests.slice(0, 100));
+    store.set("cache_records", records.slice(0, 300));
+    renderManifestsGallery();
+    refreshVisibleTables();
+    toast("تعذر حذف الكشف: " + err.message, "err");
+  });
+}
+
+function instantRemoveDriverFromManifest(mid, did, itemIdx) {
+  const mIdx = manifests.findIndex(m => String(m.manifest_id) === String(mid));
+  if (mIdx === -1) return;
+  const m = manifests[mIdx];
+  const backupItems = (m.items || []).slice();
+  let rmIdx = did ? (m.items || []).findIndex(x => String(x.id) === String(did)) : itemIdx;
+  if (rmIdx < 0 || !m.items || !m.items[rmIdx]) return;
+  const removedItem = m.items.splice(rmIdx, 1)[0];
+  let removedManifest = false;
+  if (!m.items.length) { manifests.splice(mIdx, 1); removedManifest = true; }
+  const rec = records.find(r => idOf(r) === String(removedItem.id || did || ""));
+  const prevFerry = rec ? rec.ferry_name : "", prevDate = rec ? rec.manifest_date : "";
+  if (rec) { rec.ferry_name = ""; rec.manifest_date = ""; }
+  store.set("cache_manifests", manifests.slice(0, 100));
+  store.set("cache_records", records.slice(0, 300));
+  renderManifestsGallery();
+  refreshVisibleTables();
+  toast("تمت إزالة السائق فوراً ✅", "ok");
+
+  enqueueBg("rm_man_drv", async () => {
+    await api({ action: "removeDriverFromManifest", manifest_id: String(mid), driver_id: did || "", item_index: itemIdx, passcode: mPassUsed });
+  }, err => {
+    if (removedManifest) manifests.splice(Math.min(mIdx, manifests.length), 0, m);
+    m.items = backupItems;
+    if (rec) { rec.ferry_name = prevFerry; rec.manifest_date = prevDate; }
+    store.set("cache_manifests", manifests.slice(0, 100));
+    store.set("cache_records", records.slice(0, 300));
+    renderManifestsGallery();
+    refreshVisibleTables();
+    toast("تعذرت الإزالة: " + err.message, "err");
+  });
 }
 
 const FSTATE = { b: "all", d: "all" };
@@ -1183,8 +1565,10 @@ $("mManifestsContainer").onclick = async e => {
   const dcBtn = e.target.closest(".m-docs-btn"); if (dcBtn) return openDocs(dcBtn.dataset.id);
   if (!canManageManifests()) return;
   const edBtn = e.target.closest(".m-edit-manifest"); if (edBtn) return openManifestEdit(edBtn.dataset.mid);
-  const delBtn = e.target.closest(".m-del-manifest"); if (delBtn && confirm("حذف الكشف بالكامل؟")) return busy(delBtn, "حذف", async () => { await api({ action: "deleteManifest", manifest_id: delBtn.dataset.mid, passcode: mPassUsed }); await loadAllData(); });
-  const rmBtn = e.target.closest(".m-rm-driver"); if (rmBtn && confirm("إزالة السائق من الكشف؟")) { await api({ action: "removeDriverFromManifest", manifest_id: rmBtn.dataset.mid, driver_id: rmBtn.dataset.did, item_index: Number(rmBtn.dataset.idx), passcode: mPassUsed }); await loadAllData(); }
+  const delBtn = e.target.closest(".m-del-manifest");
+  if (delBtn && confirm("حذف الكشف بالكامل؟")) return instantDeleteManifest(delBtn.dataset.mid);
+  const rmBtn = e.target.closest(".m-rm-driver");
+  if (rmBtn && confirm("إزالة السائق من الكشف؟")) return instantRemoveDriverFromManifest(rmBtn.dataset.mid, rmBtn.dataset.did, Number(rmBtn.dataset.idx));
 };
 
 function b64Blob(b64, type) { const bin = atob(b64), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); return new Blob([arr], { type }); }
@@ -1217,7 +1601,6 @@ $("docsFileIn").onchange = async e => {
 };
 
 const docsBtn = (r, rid, allowEdit) => r.has_docs ? `<button type="button" class="ghost d-docs-btn" data-id="${esc(rid)}">📎 مستندات</button>` : (allowEdit ? `<button type="button" class="ghost d-docs-btn" data-id="${esc(rid)}">➕ مستند</button>` : `-`);
-// عرض تاريخ الوصول أو زر "وصل النهاردة" المباشر إذا لم يكن مسجلاً
 const arrCellHTML = (r, rid, allowEdit) => {
   const v = String(r.arrival_date || "").trim();
   if (v) return esc(toDDMM(v));
@@ -1282,7 +1665,6 @@ async function handleDriversActionClick(e) {
   const docBtn = e.target.closest(".d-docs-btn"); if (docBtn) return openDocs(docBtn.dataset.id);
   if (!canManageDrivers()) return;
 
-  // زر "وصل النهاردة" المباشر — يعدّل فوراً محلياً ويرسل في الخلفية
   const arrBtn = e.target.closest(".arr-today-btn");
   if (arrBtn) {
     const rid = arrBtn.dataset.id;
@@ -1295,13 +1677,14 @@ async function handleDriversActionClick(e) {
     store.set("cache_records", records.slice(0, 300));
     refreshVisibleTables();
     toast("تم تسجيل الوصول اليوم ✅", "ok");
-    api({ action: "updateRecord", id: rid, expect_name: rec.full_name, record: { arrival_date: todayIso } })
-      .catch(err => {
-        rec.arrival_date = prevVal;
-        store.set("cache_records", records.slice(0, 300));
-        refreshVisibleTables();
-        toast("تعذر حفظ تاريخ الوصول: " + err.message, "err");
-      });
+    enqueueBg("arr_today", async () => {
+      await api({ action: "updateRecord", id: rid, expect_name: rec.full_name, record: { arrival_date: todayIso } });
+    }, err => {
+      rec.arrival_date = prevVal;
+      store.set("cache_records", records.slice(0, 300));
+      refreshVisibleTables();
+      toast("تعذر حفظ تاريخ الوصول: " + err.message, "err");
+    });
     return;
   }
 
@@ -1335,10 +1718,7 @@ async function handleDriversActionClick(e) {
     return busy(saveBtn, "حفظ", async () => { await api({ action: "updateRecord", id: rid, record: updated }); inlineEditingId = null; toast("تم التعديل", "ok"); await loadAllData(); });
   }
   const delBtn = e.target.closest(".d-del-btn");
-  if (delBtn) {
-    if (!guardSynced(delBtn.dataset.id)) return;
-    if (confirm("حذف السائق نهائياً؟")) return busy(delBtn, "حذف", async () => { await api({ action: "deleteRecord", id: delBtn.dataset.id }); toast("تم الحذف", "ok"); await loadAllData(); });
-  }
+  if (delBtn && confirm("حذف السائق نهائياً؟")) return instantDeleteDriver(delBtn.dataset.id);
 }
 $("dTableBody").onclick = handleDriversActionClick; $("dMobileCards").onclick = handleDriversActionClick;
 
@@ -1365,10 +1745,7 @@ $("tbody").onclick = async e => {
     $("editFields").innerHTML = fieldsHTML("e_", editing, true);
     $("editDlg").showModal();
   }
-  if (del !== undefined) {
-    if (!guardSynced(del)) return;
-    if (confirm("حذف السجل؟")) busy(e.target, "", async () => { await api({ action: "deleteRecord", id: del }); toast("تم الحذف", "ok"); loadAllData(); });
-  }
+  if (del !== undefined && confirm("حذف السجل؟")) instantDeleteDriver(del);
 };
 $("editCancel").onclick = () => $("editDlg").close();
 $("editSave").onclick = e => busy(e.target, "حفظ", async () => {
@@ -1398,7 +1775,7 @@ const s = store.get("session");
 show(s ? (s.role === "admin" ? "admin" : (s.role === "owner" ? "manifests" : "employee")) : "login");
 if (s) processSaveQueue();
 setInterval(() => {
-  if (!store.get("session") || document.hidden || inlineEditingId !== null || mEd || $("docsDlg").open || $("editDlg").open) return;
+  if (!store.get("session") || document.hidden || inlineEditingId !== null || mEd || $("docsDlg").open || $("editDlg").open || $("bulkDlg").open || bgCount > 0) return;
   if (!$("manifests").classList.contains("hidden") || !$("admin").classList.contains("hidden")) loadAllData();
 }, 60000);
 </script>
