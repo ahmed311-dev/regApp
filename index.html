@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>العماد للتخليص الجمركي | منظومة السائقين وكشوفات العبارات</title>
-<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAsTAAALEwEAmpwYAAAA1klEQVR4nO2aMQ7CMAxF34gB0rE7sLAz9gRszA4cYGRiYGFjYeQMjBwBiR2RkB8qFVK7aVzH6T8pSdM0zZ988022rYgAgIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI+F9eQ1M0TQMAAAAASUVORK5CYII=">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M16 36l4-12h24l4 12H16zm8-16h16v4H24v-4zm-10 20h36l-4 8H18l-4-8z' fill='%23ffffff'/%3E%3Cpath d='M12 50c4 2 8 2 12 0s8-2 12 0 8 2 12 0' stroke='%23A3E635' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E3A52'/%3E%3Crect x='22' y='14' width='20' height='10' rx='3' fill='%23FFFFFF'/%3E%3Crect x='28' y='8' width='8' height='7' rx='2' fill='%23A3E635'/%3E%3Cpath d='M12 34l5-11h30l5 11H12z' fill='%23FFFFFF'/%3E%3Cpath d='M10 38h44l-5 10H15l-5-10z' fill='%232563EB'/%3E%3Cpath d='M10 54c4 2 8 2 12 0s8-2 12 0 8 2 12 0 8-2 8 0' stroke='%23A3E635' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="shortcut icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E3A52'/%3E%3Crect x='22' y='14' width='20' height='10' rx='3' fill='%23FFFFFF'/%3E%3Crect x='28' y='8' width='8' height='7' rx='2' fill='%23A3E635'/%3E%3Cpath d='M12 34l5-11h30l5 11H12z' fill='%23FFFFFF'/%3E%3Cpath d='M10 38h44l-5 10H15l-5-10z' fill='%232563EB'/%3E%3Cpath d='M10 54c4 2 8 2 12 0s8-2 12 0 8 2 12 0 8-2 8 0' stroke='%23A3E635' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
 <style>
@@ -89,8 +89,10 @@ button.ghost{background:transparent;color:var(--ink);border:1px solid var(--btn-
 button.danger{background:var(--bad-soft);color:var(--bad);border-color:rgba(220,38,38,.3)}
 button.amber{background:var(--amber-soft);color:var(--amber);border-color:rgba(217,119,6,.3)}
 button.good-btn{background:var(--good);color:#fff}
+button.arr-today-btn{background:var(--good-soft);color:var(--good);border:1px solid rgba(5,150,105,.35);padding:3px 9px;font-size:11.5px;border-radius:var(--radius-pill);white-space:nowrap}
 button:disabled{opacity:.5;cursor:not-allowed}
 input,select{font:inherit;font-size:13.5px;width:100%;padding:7px 10px;border:1px solid var(--line-subtle);border-radius:var(--radius-input);background:var(--glass-bg-strong);color:var(--ink)}
+input[type=date]{direction:ltr;text-align:center}
 input:focus,select:focus{outline:none;border-color:var(--accent-blue);box-shadow:0 0 0 2px var(--focus-ring)}
 input[type=checkbox]{width:16px;height:16px;accent-color:var(--btn-primary-bg);cursor:pointer}
 label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:3px}
@@ -109,6 +111,7 @@ label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bot
 .th img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;cursor:zoom-in}
 .th button{position:absolute;top:4px;left:4px;padding:1px 6px;background:var(--bad);color:#fff;font-size:11px;z-index:1}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row > div{min-width:0}
 .review{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
 .preview{max-height:72vh;overflow:auto;display:grid;gap:8px}
 .preview img,.preview iframe{width:100%;border-radius:8px;border:1px solid var(--glass-border)}
@@ -125,7 +128,7 @@ label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bot
 .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:var(--radius-pill);font-size:11.5px;font-weight:700}
 .badge.booked{background:var(--good-soft);color:var(--good)}
 .badge.unbooked{background:var(--amber-soft);color:var(--amber)}
-.search-wrap{flex:2;min-width:200px}
+.search-wrap{flex:2;min-width:180px}
 .tbl{overflow-x:auto;border-radius:var(--radius-card);border:1px solid var(--glass-border);background:var(--glass-bg)}
 table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
 th,td{padding:8px 10px;border-bottom:1px solid var(--line-subtle);text-align:start;vertical-align:middle}
@@ -140,14 +143,15 @@ td button{padding:4px 9px;font-size:12px}
 .inline-in{padding:4px 7px;font-size:12.5px;min-width:80px;border:1px solid var(--accent-blue)}
 .mobile-cards-list{display:none}
 .drv-card{background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:10px;padding:12px;margin-bottom:10px}
-.drv-card-top{display:flex;align-items:center;justify-content:space-between;padding-bottom:6px;margin-bottom:8px;border-bottom:1px solid var(--line-subtle)}
+.drv-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;margin-bottom:8px;border-bottom:1px solid var(--line-subtle)}
 .drv-card-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12.5px}
-.drv-kv{display:flex;flex-direction:column;background:rgba(15,23,42,.03);padding:5px 8px;border-radius:6px}
+.drv-kv{display:flex;flex-direction:column;gap:2px;background:rgba(15,23,42,.03);padding:6px 8px;border-radius:6px;min-width:0}
+html[data-theme=dark] .drv-kv{background:rgba(255,255,255,.04)}
 .drv-kv.full{grid-column:1 / -1}
 .drv-k{font-size:11px;color:var(--muted)}
-.drv-v{font-weight:700;word-break:break-word}
+.drv-v{font-weight:700;word-break:break-word;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .drv-card-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-.drv-card-actions button{flex:1}
+.drv-card-actions button{flex:1;min-width:82px}
 .res-count{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}
 .sub-pills{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
 .pill{padding:5px 12px;border-radius:var(--radius-pill);border:1px solid var(--btn-sec-border);background:var(--glass-bg);color:var(--ink);font-weight:700;font-size:12.5px;cursor:pointer}
@@ -168,10 +172,10 @@ td button{padding:4px 9px;font-size:12px}
 #toast.ok{background:var(--good)}
 .spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:s .6s linear infinite;vertical-align:middle}
 @keyframes s{to{transform:rotate(360deg)}}
-dialog{border:1px solid var(--glass-border);border-radius:12px;background:var(--glass-bg-strong);color:var(--ink);padding:18px;box-shadow:var(--shadow-float);width:min(620px,95vw)}
+dialog{border:1px solid var(--glass-border);border-radius:12px;background:var(--glass-bg-strong);color:var(--ink);padding:18px;box-shadow:var(--shadow-float);width:min(620px,95vw);max-height:90vh;overflow:auto}
 dialog::backdrop{background:rgba(11,18,32,.55)}
 #mEdDlg{width:min(760px,96vw);max-height:90vh;overflow:auto}
-#lb{width:96vw;max-width:96vw;height:92vh;max-height:92vh;padding:0;background:transparent;border:0;box-shadow:none}
+#lb{width:96vw;max-width:96vw;height:92vh;max-height:92vh;padding:0;background:transparent;border:0;box-shadow:none;overflow:hidden}
 #lbStage{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
 #lbImg{max-width:92%;max-height:86%;border-radius:8px;background:#fff;cursor:grab}
 #lbBar{position:absolute;top:10px;inset-inline:0;margin:auto;width:fit-content;display:flex;gap:6px;background:var(--glass-bg-strong);padding:6px 10px;border-radius:var(--radius-pill);box-shadow:var(--shadow-float);z-index:2}
@@ -450,7 +454,7 @@ records = store.get("cache_records") || [];
 manifests = store.get("cache_manifests") || [];
 
 // ===== طابور الإرسال الفوري في الخلفية (Instant Save Queue) =====
-const pendingDocsMap = new Map(); // tmpId -> docsPromises[]
+const pendingDocsMap = new Map();
 let pendingQueue = store.get("pending_saves") || [];
 let queueRunning = false;
 
@@ -479,7 +483,6 @@ function enqueueCreateRecord(record, docsPromises) {
   const hasFiles = docsPromises && docsPromises.length > 0;
   if (hasFiles) pendingDocsMap.set(tmpId, docsPromises);
 
-  // إضافة فورية محلياً قبل رد السيرفر
   records.unshift({
     ...record,
     id: tmpId,
@@ -556,7 +559,6 @@ async function processSaveQueue() {
       updateSyncBadge();
       refreshVisibleTables();
 
-      // رفع المستندات على Drive في الخلفية بعد ما السجل ياخد رقمه الحقيقي
       const docsPromises = pendingDocsMap.get(item.tmpId);
       pendingDocsMap.delete(item.tmpId);
       if (docsPromises && docsPromises.length) {
@@ -706,7 +708,6 @@ async function loadAllData() {
       api({ action: "getManifests" }).catch(() => ({ manifests: [] }))
     ]);
     const serverRecords = recRes.records || recRes.data || [];
-    // الحفاظ على السجلات التي لا تزال قيد الإرسال أو بانتظار إعادة المحاولة
     const localPending = pendingQueue.map(it => ({
       ...it.record,
       id: it.tmpId,
@@ -826,7 +827,6 @@ $("saveBtn").onclick = () => {
   record.created_at = ($("f_created_at") && $("f_created_at").value) || isoDateOffset(0);
   record.created_by = (store.get("session") || {}).username || "";
 
-  // التقاط وعود الصور المضغوطة مسبقاً قبل مسح النموذج
   const docsPromises = files.map(getPreparedFile);
 
   enqueueCreateRecord(record, docsPromises);
@@ -902,13 +902,13 @@ function filterBarHTML(p) {
     <button type="button" class="day-btn" data-day="tomorrow">غداً</button>
   </div>
   <div class="row" style="margin-bottom:8px">
-    <div style="flex:1;min-width:130px"><label for="${p}From">من</label><input type="date" id="${p}From"></div>
-    <div style="flex:1;min-width:130px"><label for="${p}To">إلى</label><input type="date" id="${p}To"></div>
+    <div style="flex:1;min-width:138px"><label for="${p}From">من</label><input type="date" id="${p}From"></div>
+    <div style="flex:1;min-width:138px"><label for="${p}To">إلى</label><input type="date" id="${p}To"></div>
     <div class="search-wrap"><label for="${p}Q">بحث</label><input id="${p}Q" placeholder="ابحث بالشركة، الاسم، الفاتورة، الرخصة…"></div>
-    <div style="flex:1;min-width:130px"><label for="${p}Co">الشركة</label><select id="${p}Co"><option value="">كل الشركات</option></select></div>
-    <div style="flex:1;min-width:120px"><label for="${p}Inv">الفاتورة</label><select id="${p}Inv"><option value="">الكل</option><option value="with">برقم</option><option value="without">بدون</option></select></div>
-    <div style="flex:1;min-width:120px"><label for="${p}Bk">الحجز</label><select id="${p}Bk"><option value="">الكل</option><option value="booked">محجوز</option><option value="unbooked">غير محجوز</option></select></div>
-    <button type="button" class="ghost" id="${p}Reset" style="align-self:flex-end">↺ مسح</button>
+    <div style="flex:1;min-width:120px"><label for="${p}Co">الشركة</label><select id="${p}Co"><option value="">كل الشركات</option></select></div>
+    <div style="flex:1;min-width:105px"><label for="${p}Inv">الفاتورة</label><select id="${p}Inv"><option value="">الكل</option><option value="with">برقم</option><option value="without">بدون</option></select></div>
+    <div style="flex:1;min-width:105px"><label for="${p}Bk">الحجز</label><select id="${p}Bk"><option value="">الكل</option><option value="booked">محجوز</option><option value="unbooked">غير محجوز</option></select></div>
+    <button type="button" class="ghost" id="${p}Reset" style="align-self:flex-end;white-space:nowrap">↺ مسح</button>
   </div>`;
 }
 function markDay(p) { $(p + "Days").querySelectorAll(".day-btn").forEach(b => b.classList.toggle("on", b.dataset.day === FSTATE[p])); }
@@ -1217,6 +1217,14 @@ $("docsFileIn").onchange = async e => {
 };
 
 const docsBtn = (r, rid, allowEdit) => r.has_docs ? `<button type="button" class="ghost d-docs-btn" data-id="${esc(rid)}">📎 مستندات</button>` : (allowEdit ? `<button type="button" class="ghost d-docs-btn" data-id="${esc(rid)}">➕ مستند</button>` : `-`);
+// عرض تاريخ الوصول أو زر "وصل النهاردة" المباشر إذا لم يكن مسجلاً
+const arrCellHTML = (r, rid, allowEdit) => {
+  const v = String(r.arrival_date || "").trim();
+  if (v) return esc(toDDMM(v));
+  if (allowEdit && !isTempId(rid)) return `<button type="button" class="arr-today-btn" data-id="${esc(rid)}">📅 وصل النهاردة</button>`;
+  return "-";
+};
+
 function renderDriversLookup() {
   const allowEdit = canManageDrivers(); $("dActionsTh").classList.toggle("hidden", !allowEdit);
   const rows = filterRecords("d"); $("dCount").textContent = `النتائج: ${rows.length} من ${records.length}`;
@@ -1244,7 +1252,7 @@ function renderDriversLookup() {
       <td><b>${esc(r.company)}</b></td><td><b>${esc(r.full_name)}</b>${syncMark(r)}</td><td>${esc(r.invoice_number)}</td>
       <td>${esc(r.destination)}</td><td class="cell-phone">${esc(r.phone)}</td><td class="cell-cargo">${esc(r.cargo)}</td>
       <td class="cell-plate">${esc(r.transport_license)}</td><td class="cell-plate">${esc(r.trailer_license)}</td>
-      <td>${esc(r.institution || "-")}</td><td>${esc(toDDMM(r.arrival_date) || "-")}</td><td>${badge}</td>
+      <td>${esc(r.institution || "-")}</td><td>${arrCellHTML(r, rid, allowEdit)}</td><td>${badge}</td>
       <td>${esc(toDDMM(r.created_at))}</td><td>${esc(r.manifest_date || "-")}</td><td>${docsBtn(r, rid, allowEdit)}</td>
       ${allowEdit ? `<td><button class="amber d-edit-btn" data-mode="tbl_" data-id="${esc(rid)}">✏️</button> <button class="danger d-del-btn" data-id="${esc(rid)}">🗑️</button></td>` : ""}
     </tr>`;
@@ -1255,20 +1263,62 @@ function renderDriversLookup() {
     return `<div class="drv-card"><div class="drv-card-top"><b>${esc(r.company || "بدون شركة")}</b>${badge}</div>
       <div class="drv-card-grid">
         <div class="drv-kv full"><span class="drv-k">الاسم</span><span class="drv-v">${esc(r.full_name || "-")}${syncMark(r)}</span></div>
+        <div class="drv-kv"><span class="drv-k">رقم الفاتورة</span><span class="drv-v">${esc(r.invoice_number || "-")}</span></div>
+        <div class="drv-kv"><span class="drv-k">الوجهة</span><span class="drv-v">${esc(r.destination || "-")}</span></div>
         <div class="drv-kv"><span class="drv-k">التليفون</span><span class="drv-v cell-phone">${esc(r.phone || "-")}</span></div>
         <div class="drv-kv"><span class="drv-k">الحمولة</span><span class="drv-v cell-cargo">${esc(r.cargo || "-")}</span></div>
         <div class="drv-kv"><span class="drv-k">ر ن</span><span class="drv-v cell-plate">${esc(r.transport_license || "-")}</span></div>
         <div class="drv-kv"><span class="drv-k">ر م</span><span class="drv-v cell-plate">${esc(r.trailer_license || "-")}</span></div>
+        <div class="drv-kv"><span class="drv-k">المؤسسة</span><span class="drv-v">${esc(r.institution || "-")}</span></div>
+        <div class="drv-kv"><span class="drv-k">تاريخ الوصول</span><span class="drv-v">${arrCellHTML(r, rid, allowEdit)}</span></div>
+        <div class="drv-kv"><span class="drv-k">تاريخ التسجيل</span><span class="drv-v">${esc(toDDMM(r.created_at) || "-")}</span></div>
+        <div class="drv-kv"><span class="drv-k">تاريخ الكشف</span><span class="drv-v">${esc(r.manifest_date || "-")}</span></div>
       </div>
-      <div class="drv-card-actions">${docsBtn(r, rid, allowEdit)}${allowEdit ? `<button class="danger d-del-btn" data-id="${esc(rid)}">🗑️</button>` : ""}</div></div>`;
-  }).join("");
+      <div class="drv-card-actions">${docsBtn(r, rid, allowEdit)}${allowEdit ? `<button type="button" class="amber d-edit-btn" data-mode="dlg_" data-id="${esc(rid)}">✏️ تعديل</button><button type="button" class="danger d-del-btn" data-id="${esc(rid)}">🗑️ حذف</button>` : ""}</div></div>`;
+  }).join("") || `<div style="text-align:center;padding:24px;color:var(--muted)">لا توجد بيانات</div>`;
 }
 
 async function handleDriversActionClick(e) {
   const docBtn = e.target.closest(".d-docs-btn"); if (docBtn) return openDocs(docBtn.dataset.id);
   if (!canManageDrivers()) return;
+
+  // زر "وصل النهاردة" المباشر — يعدّل فوراً محلياً ويرسل في الخلفية
+  const arrBtn = e.target.closest(".arr-today-btn");
+  if (arrBtn) {
+    const rid = arrBtn.dataset.id;
+    if (!guardSynced(rid)) return;
+    const rec = records.find(x => idOf(x) === String(rid));
+    if (!rec) return;
+    const todayIso = isoDateOffset(0);
+    const prevVal = rec.arrival_date || "";
+    rec.arrival_date = todayIso;
+    store.set("cache_records", records.slice(0, 300));
+    refreshVisibleTables();
+    toast("تم تسجيل الوصول اليوم ✅", "ok");
+    api({ action: "updateRecord", id: rid, expect_name: rec.full_name, record: { arrival_date: todayIso } })
+      .catch(err => {
+        rec.arrival_date = prevVal;
+        store.set("cache_records", records.slice(0, 300));
+        refreshVisibleTables();
+        toast("تعذر حفظ تاريخ الوصول: " + err.message, "err");
+      });
+    return;
+  }
+
   const editBtn = e.target.closest(".d-edit-btn");
-  if (editBtn) { if (!guardSynced(editBtn.dataset.id)) return; inlineEditingId = editBtn.dataset.mode + editBtn.dataset.id; return renderDriversLookup(); }
+  if (editBtn) {
+    const rid = editBtn.dataset.id;
+    if (!guardSynced(rid)) return;
+    if (editBtn.dataset.mode === "dlg_") {
+      editing = records.find(r => idOf(r) === String(rid));
+      if (!editing) return;
+      $("editFields").innerHTML = fieldsHTML("e_", editing, true);
+      $("editDlg").showModal();
+      return;
+    }
+    inlineEditingId = editBtn.dataset.mode + rid;
+    return renderDriversLookup();
+  }
   const cancelBtn = e.target.closest(".d-cancel-btn"); if (cancelBtn) { inlineEditingId = null; return renderDriversLookup(); }
   const saveBtn = e.target.closest(".d-save-btn");
   if (saveBtn) {
@@ -1322,10 +1372,17 @@ $("tbody").onclick = async e => {
 };
 $("editCancel").onclick = () => $("editDlg").close();
 $("editSave").onclick = e => busy(e.target, "حفظ", async () => {
+  if (!editing || !guardSynced(idOf(editing))) return;
   const record = {}; FIELDS.forEach(([k]) => record[k] = $("e_" + k).value.trim());
   record.created_at = $("e_created_at").value || normalizeIsoDate(editing.created_at) || isoDateOffset(0);
   record.institution = $("e_institution").value.trim(); record.arrival_date = $("e_arrival_date").value.trim();
-  await api({ action: "updateRecord", id: idOf(editing), record }); $("editDlg").close(); toast("تم الحفظ", "ok"); loadAllData();
+  const editId = idOf(editing);
+  await api({ action: "updateRecord", id: editId, expect_name: editing.full_name, record });
+  Object.assign(editing, record);
+  store.set("cache_records", records.slice(0, 300));
+  $("editDlg").close();
+  refreshVisibleTables();
+  toast("تم الحفظ ✅", "ok");
 });
 
 const lb = $("lb"), lbImg = $("lbImg"), lbDown = $("lbDown"); let z = 1, rot = 0, tx = 0, ty = 0;
@@ -1341,7 +1398,7 @@ const s = store.get("session");
 show(s ? (s.role === "admin" ? "admin" : (s.role === "owner" ? "manifests" : "employee")) : "login");
 if (s) processSaveQueue();
 setInterval(() => {
-  if (!store.get("session") || document.hidden || inlineEditingId !== null || mEd || $("docsDlg").open) return;
+  if (!store.get("session") || document.hidden || inlineEditingId !== null || mEd || $("docsDlg").open || $("editDlg").open) return;
   if (!$("manifests").classList.contains("hidden") || !$("admin").classList.contains("hidden")) loadAllData();
 }, 60000);
 </script>
