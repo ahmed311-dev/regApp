@@ -2193,4 +2193,9 @@ show(s ? (s.role === "admin" ? "admin" : (s.role === "owner" ? "manifests" : "em
 if (s) processSaveQueue();
 setInterval(() => {
   if (!store.get("session") || document.hidden || inlineEditingId !== null || mEd || $("docsDlg").open || $("editDlg").open || $("bulkDlg").open || bgCount > 0) return;
-  if (!$("manifests").classList.contains("hidden") || !$("admin").classList.contains("hidden") || !$("stats").classList.contains("hidden")) load
+if (!$("manifests").classList.contains("hidden") || !$("admin").classList.contains("hidden") || !$("stats").classList.contains("hidden")) loadAllData();
+}, 60000);
+</script>
+<script src="extras.js"></script>
+</body>
+</html>
