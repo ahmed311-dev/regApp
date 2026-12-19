@@ -377,7 +377,6 @@ dialog::backdrop{background:rgba(11,18,32,.55)}
   </div>
 </section>
 
-<!-- ===== تابة الإحصائيات الجديدة (متاحة لـ emp والحوفي والأدمن) ===== -->
 <section id="stats" class="hidden">
   <div class="card">
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
@@ -590,7 +589,7 @@ const store = {
 };
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 
-// ===== توليد أيقونات PNG عالية الدقة + Web App Manifest لاختصار سطح المكتب والموبايل =====
+// ===== توليد أيقونات PNG عالية الدقة + Web App Manifest =====
 (function initAppIcon() {
   try {
     function drawIcon(size) {
@@ -684,7 +683,7 @@ applyDhikr(savedDhikr === null ? DEFAULT_DHIKR : store.get("site_dhikr"));
 records = store.get("cache_records") || [];
 manifests = store.get("cache_manifests") || [];
 
-// ===== طابور متسلسل في الخلفية للمسح والتعديل الفوري =====
+// ===== طابور متسلسل في الخلفية =====
 let bgChain = Promise.resolve();
 let bgCount = 0;
 function enqueueBg(label, fn, onError) {
@@ -1325,7 +1324,7 @@ function liveItem(it) {
   return { ...it, institution: rec ? (rec.institution || "") : (it.institution || ""), arrival_date: rec ? (rec.arrival_date || "") : (it.arrival_date || "") };
 }
 
-// ===== تابة الإحصائيات (حساب لحظي محلي بدون أي طلبات إضافية) =====
+// ===== تابة الإحصائيات =====
 $("stDayPills").onclick = e => {
   const btn = e.target.closest(".day-btn"); if (!btn) return;
   stDayMode = btn.dataset.sday; $("stDateCustom").value = "";
@@ -1435,7 +1434,7 @@ function renderStats() {
   }).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px">لا توجد سجلات في هذه الفترة</td></tr>`;
 }
 
-// ===== دوال المسح الفوري (0ms) مع التراجع التلقائي لو حصل خطأ =====
+// ===== دوال المسح الفوري (0ms) =====
 function instantDeleteDriver(rid) {
   if (!guardSynced(rid)) return;
   const idx = records.findIndex(r => idOf(r) === String(rid));
@@ -1666,6 +1665,7 @@ $("mConfirmSend").onclick = e => busy(e.target, "اعتماد", async () => {
   document.querySelector('.pill[data-sub="mView"]').click();
 });
 
+// ===== صورة الكشف (بدون عمود المؤسسة) =====
 function renderManifestCanvasImage(dayDDMM, dayManifests) {
   const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
   const cols = [
@@ -1673,7 +1673,7 @@ function renderManifestCanvasImage(dayDDMM, dayManifests) {
     { key: "invoice_number", label: "الفاتورة", w: 90 }, { key: "full_name", label: "الاسم", w: 225 },
     { key: "transport_license", label: "ر ن", w: 105 }, { key: "trailer_license", label: "ر م", w: 105 },
     { key: "phone", label: "التليفون", w: 140 }, { key: "cargo", label: "الحمولة", w: 155 },
-    { key: "registered_at", label: "تاريخ التسجيل", w: 115 }, { key: "arrival_date", label: "تاريخ الوصول", w: 115 }, { key: "institution", label: "المؤسسة", w: 150 }
+    { key: "registered_at", label: "تاريخ التسجيل", w: 115 }, { key: "arrival_date", label: "تاريخ الوصول", w: 115 }
   ];
   const totalW = cols.reduce((a, c) => a + c.w, 0), rowH = 34, titleH = 40, headH = 36, gapH = 24;
   let totalH = 16; dayManifests.forEach(m => totalH += titleH + headH + (Math.max(1, (m.items || []).length) * rowH) + gapH);
@@ -1707,8 +1707,9 @@ function renderManifestCanvasImage(dayDDMM, dayManifests) {
   return canvas.toDataURL("image/png");
 }
 
-const XL_WIDTHS = [7.625, 12.125, 56, 28.625, 20.75, 73.25, 27.125, 26, 54.125, 66.875, 28.625, 28.625, 45];
-const XL_HEADERS = ["الشركة ", "الوجهة", "الفاتورة", "الاسم", "ر ن", "ر م", "التليفون", "الحمولة", "تاريخ التسجيل ", "تاريخ الوصول", "المؤسسة"];
+// ===== تصدير الإكسيل مع Page Break Preview ومنطقة الطباعة B:J وبدون عمود المؤسسة =====
+const XL_WIDTHS = [7.625, 12.125, 56, 28.625, 20.75, 73.25, 27.125, 26, 54.125, 66.875, 28.625, 28.625];
+const XL_HEADERS = ["الشركة ", "الوجهة", "الفاتورة", "الاسم", "ر ن", "ر م", "التليفون", "الحمولة", "تاريخ التسجيل ", "تاريخ الوصول"];
 const XL_RED = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFF7474" } };
 function xlCell(ws, r, col, val, opt = {}) {
   const c = ws.getCell(r, col), thin = { style: "thin", color: { argb: "FF000000" } };
@@ -1722,27 +1723,51 @@ const xlNum = v => { const s = String(v ?? "").trim(); return /^[1-9]\d{0,14}$/.
 async function exportDayExcel(dayKey) {
   if (typeof ExcelJS === "undefined") throw new Error("مكتبة الإكسيل لسه بتحمل");
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet(dayKey.replace(/[\\/?*[\]:]/g, "-").slice(0, 31), { views: [{ rightToLeft: true }] });
+  const ws = wb.addWorksheet(dayKey.replace(/[\\/?*[\]:]/g, "-").slice(0, 31), {
+    views: [{ rightToLeft: true, style: "pageBreakPreview" }],
+    pageSetup: {
+      paperSize: 9,
+      orientation: "landscape",
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 0,
+      horizontalCentered: true,
+      margins: { left: 0.25, right: 0.25, top: 0.35, bottom: 0.35, header: 0.2, footer: 0.2 }
+    }
+  });
   XL_WIDTHS.forEach((w, i) => ws.getColumn(i + 1).width = w);
   let row = 1;
   manifests.filter(m => (toDDMM(m.manifest_date) || "بدون-تاريخ") === dayKey).forEach(m => {
     ws.getRow(row).height = 51;
-    for (let col = 2; col <= 11; col++) xlCell(ws, row, col, col === 3 ? "العماد للتخليص الجمركي " : (col === 6 ? ferryLabel(m.ferry_name) : null), { fill: col === 6 });
+    for (let col = 2; col <= 10; col++) {
+      const val = col === 3 ? "العماد للتخليص الجمركي "
+        : (col === 6 ? ferryLabel(m.ferry_name)
+        : (col === 9 ? (m.manifest_iso || dayKey) : null));
+      xlCell(ws, row, col, val, { fill: col === 6, size: col === 9 ? 28 : 36 });
+    }
     row++;
     ws.getRow(row).height = 45; xlCell(ws, row, 2, null);
     XL_HEADERS.forEach((h, i) => xlCell(ws, row, i + 3, h, { fill: true, size: i >= 8 ? 28 : 36 }));
     row++;
     (m.items || []).forEach((raw, i) => {
       const it = liveItem(raw); ws.getRow(row).height = 45;
-      xlCell(ws, row, 2, i + 1, { size: 24 }); xlCell(ws, row, 3, it.company); xlCell(ws, row, 4, it.destination);
-      xlCell(ws, row, 5, it.invoice_number ? String(it.invoice_number) : null); xlCell(ws, row, 6, it.full_name);
-      xlCell(ws, row, 7, xlNum(it.transport_license)); xlCell(ws, row, 8, xlNum(it.trailer_license));
-      xlCell(ws, row, 9, it.phone ? String(it.phone) : null, { fmt: "@" }); xlCell(ws, row, 10, it.cargo, { color: "FFFF0000", size: 28 });
-      xlCell(ws, row, 11, toDDMM(it.registered_at), { fmt: "@" }); xlCell(ws, row, 12, toDDMM(it.arrival_date), { fmt: "@" }); xlCell(ws, row, 13, it.institution, { size: 28 });
+      xlCell(ws, row, 2, i + 1, { size: 24 });
+      xlCell(ws, row, 3, it.company);
+      xlCell(ws, row, 4, it.destination);
+      xlCell(ws, row, 5, it.invoice_number ? String(it.invoice_number) : null);
+      xlCell(ws, row, 6, it.full_name);
+      xlCell(ws, row, 7, xlNum(it.transport_license));
+      xlCell(ws, row, 8, xlNum(it.trailer_license));
+      xlCell(ws, row, 9, it.phone ? String(it.phone) : null, { fmt: "@" });
+      xlCell(ws, row, 10, it.cargo, { color: "FFFF0000", size: 28 });
+      xlCell(ws, row, 11, toDDMM(it.registered_at), { fmt: "@" });
+      xlCell(ws, row, 12, toDDMM(it.arrival_date), { fmt: "@" });
       row++;
     });
     row += 2;
   });
+  const lastDataRow = Math.max(1, row - 3);
+  ws.pageSetup.printArea = `B1:J${lastDataRow}`;
   const buf = await wb.xlsx.writeBuffer();
   const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   const a = document.createElement("a"); a.href = url; a.download = `كشف_${dayKey}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
