@@ -36,6 +36,7 @@
   --amber-soft:rgba(245,158,11,.12);
   --bad:#DC2626;
   --bad-soft:rgba(239,68,68,.12);
+  --blue-soft:rgba(37,99,235,.12);
   --focus-ring:rgba(37,99,235,.18);
   --shadow-soft:0 2px 10px rgba(15,23,42,.05);
   --shadow-float:0 8px 20px rgba(15,23,42,.15);
@@ -127,9 +128,21 @@ label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bot
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .stats .card{margin-bottom:0}
 .stat{display:flex;align-items:center;justify-content:space-between;padding:14px}
-.stat-info span{display:block;font-size:13.5px;font-weight:700;color:var(--muted)}
-.stat-info strong{font-size:24px;font-weight:800;display:block;margin-top:2px}
-.stat-ico{font-size:20px}
+.stat-info span{display:block;font-size:13px;font-weight:700;color:var(--muted)}
+.stat-info strong{font-size:24px;font-weight:800;display:block;margin-top:2px;line-height:1.2}
+.stat-info small{font-size:11px;color:var(--muted);font-weight:600}
+.stat-ico{font-size:22px}
+.stat.accent-good{border-inline-start:3px solid var(--good)}
+.stat.accent-amber{border-inline-start:3px solid var(--amber)}
+.stat.accent-blue{border-inline-start:3px solid var(--accent-blue)}
+.stat.accent-bad{border-inline-start:3px solid var(--bad)}
+.bar-list{display:grid;gap:8px}
+.bar-item{display:grid;grid-template-columns:minmax(85px,140px) 1fr auto;gap:10px;align-items:center;font-size:13px;font-weight:700}
+.bar-track{height:10px;background:rgba(15,23,42,.08);border-radius:999px;overflow:hidden}
+html[data-theme=dark] .bar-track{background:rgba(255,255,255,.10)}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--accent-blue),var(--good));border-radius:999px}
+.stats-split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.stats-split .card{margin-bottom:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips span{background:var(--glass-bg-strong);border:1px solid var(--line-subtle);border-radius:var(--radius-pill);padding:3px 10px;font-size:12px;font-weight:700}
 .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:var(--radius-pill);font-size:11.5px;font-weight:700}
@@ -190,14 +203,14 @@ dialog::backdrop{background:rgba(11,18,32,.55)}
 #lbStage{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
 #lbImg{max-width:92%;max-height:86%;border-radius:8px;background:#fff;cursor:grab}
 #lbBar{position:absolute;top:10px;inset-inline:0;margin:auto;width:fit-content;display:flex;gap:6px;background:var(--glass-bg-strong);padding:6px 10px;border-radius:var(--radius-pill);box-shadow:var(--shadow-float);z-index:2}
-@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.stats-split{grid-template-columns:1fr}}
 @media(max-width:760px){
   .review,.fields{grid-template-columns:1fr}
   .nav-tabs{display:grid;grid-template-columns:1fr 1fr}
   #mDrivers .desktop-table-wrap{display:none!important}
   #mDrivers .mobile-cards-list{display:block!important}
 }
-@media(max-width:440px){.stats{grid-template-columns:1fr}}
+@media(max-width:440px){.stats{grid-template-columns:1fr 1fr;gap:8px}.stat{padding:11px}.stat-info strong{font-size:20px}.stat-ico{display:none}}
 </style>
 </head>
 <body>
@@ -225,7 +238,8 @@ dialog::backdrop{background:rgba(11,18,32,.55)}
 <div class="nav-tabs hidden" id="mainNav">
   <button class="nav-tab active" data-view="employee" id="tabUpload">📄 تفريغ المستندات</button>
   <button class="nav-tab" data-view="manifests" id="tabManifests">🚢 الكشوفات والعبارات</button>
-  <button class="nav-tab hidden" data-view="admin" id="tabAdmin">📊 لوحة الإدارة</button>
+  <button class="nav-tab" data-view="stats" id="tabStats">📊 الإحصائيات</button>
+  <button class="nav-tab hidden" data-view="admin" id="tabAdmin">⚙️ لوحة الإدارة</button>
 </div>
 
 <section id="login" class="hidden"><div class="card">
@@ -363,6 +377,66 @@ dialog::backdrop{background:rgba(11,18,32,.55)}
   </div>
 </section>
 
+<!-- ===== تابة الإحصائيات الجديدة (متاحة لـ emp والحوفي والأدمن) ===== -->
+<section id="stats" class="hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h3 style="margin:0">📊 إحصائيات السجلات والحجز والوصول</h3>
+      <button type="button" class="ghost" id="stRefreshBtn">🔄 تحديث</button>
+    </div>
+    <div class="day-bar" id="stDayPills" style="margin-bottom:0">
+      <button type="button" class="day-btn on" data-sday="today">اليوم</button>
+      <button type="button" class="day-btn" data-sday="yesterday">أمس</button>
+      <button type="button" class="day-btn" data-sday="tomorrow">غداً</button>
+      <button type="button" class="day-btn" data-sday="all">الكل</button>
+      <input type="date" id="stDateCustom" style="width:auto">
+      <span class="badge booked" id="stDayLabel" style="margin-inline-start:auto"></span>
+    </div>
+  </div>
+
+  <div class="stats" id="stGrid">
+    <div class="card stat accent-blue"><div class="stat-info"><span>إجمالي المسجلين</span><strong id="kpiTotal">0</strong><small id="kpiTotalSub"></small></div><div class="stat-ico">📋</div></div>
+    <div class="card stat accent-good"><div class="stat-info"><span>محجوز لهم</span><strong id="kpiBooked">0</strong><small id="kpiBookedPct">0%</small></div><div class="stat-ico">🚢</div></div>
+    <div class="card stat accent-amber"><div class="stat-info"><span>غير محجوز</span><strong id="kpiUnbooked">0</strong><small id="kpiUnbookedSub">في انتظار عبارة</small></div><div class="stat-ico">⏳</div></div>
+    <div class="card stat accent-good"><div class="stat-info"><span>وصلوا</span><strong id="kpiArrived">0</strong><small id="kpiArrivedSub"></small></div><div class="stat-ico">✅</div></div>
+    <div class="card stat accent-bad"><div class="stat-info"><span>لم يصلوا بعد</span><strong id="kpiNotArrived">0</strong><small>من مسجلي الفترة</small></div><div class="stat-ico">🚚</div></div>
+    <div class="card stat accent-blue"><div class="stat-info"><span>عدد الكشوفات</span><strong id="kpiManifests">0</strong><small>كشف عبارة</small></div><div class="stat-ico">🛳️</div></div>
+    <div class="card stat"><div class="stat-info"><span>عدد الشركات</span><strong id="kpiCompanies">0</strong><small>شركة نشطة</small></div><div class="stat-ico">🏢</div></div>
+    <div class="card stat"><div class="stat-info"><span>بمستندات محفوظة</span><strong id="kpiDocs">0</strong><small>سائق</small></div><div class="stat-ico">📎</div></div>
+  </div>
+
+  <div class="stats-split">
+    <div class="card">
+      <h3>🚢 التوزيع حسب العبارة</h3>
+      <div class="bar-list" id="stByFerry"></div>
+    </div>
+    <div class="card">
+      <h3>🌍 التوزيع حسب الوجهة</h3>
+      <div class="bar-list" id="stByDest"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🏢 أبرز الشركات</h3>
+    <div class="chips" id="stByCompany"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <h3 style="margin:0">📝 ملخص السجلات</h3>
+      <span class="res-count" id="stListCount" style="margin:0"></span>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead>
+          <tr><th>الشركة</th><th>الاسم</th><th>الوجهة</th><th>ر ن</th><th>ر م</th><th>العبارة</th><th>الوصول</th></tr>
+        </thead>
+        <tbody id="stListBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
 <section id="admin" class="hidden">
   <div class="card">
     <div class="row" style="justify-content:space-between;gap:10px">
@@ -407,11 +481,14 @@ dialog::backdrop{background:rgba(11,18,32,.55)}
   </div>
   <div id="bulkDrop" tabindex="0">
     <b>اضغط لاختيار صورة الكشف / الجدول (أو اسحبها هنا)</b>
-    <small>يدعم صور جدول الإكسيل مباشرة ويقرأ كل السائقين + تاريخ التسجيل من أعلى الجدول</small>
+    <small>يقرأ كل السائقين + تاريخ التسجيل + اسم العبارة ويحجزهم عليها تلقائياً</small>
   </div>
   <input type="file" id="bulkFileIn" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
-  <div id="bulkMeta" class="row hidden" style="margin-top:10px">
-    <div style="min-width:160px"><label for="bulkDate">تاريخ التسجيل لجميع الصفوف</label><input type="date" id="bulkDate"></div>
+  <div id="bulkMeta" class="row hidden" style="margin-top:10px;align-items:flex-end">
+    <div style="min-width:155px"><label for="bulkDate">تاريخ التسجيل لجميع الصفوف</label><input type="date" id="bulkDate"></div>
+    <div style="min-width:185px"><label for="bulkFerry">اسم العبارة (فارغ = غير محجوز)</label><input id="bulkFerry" list="bulkFerryList" placeholder="مثال: امل"></div>
+    <datalist id="bulkFerryList"></datalist>
+    <span class="badge unbooked" id="bulkBookHint"></span>
     <span class="badge booked" id="bulkInfo"></span>
     <button type="button" class="ghost" id="bulkRepickBtn" style="margin-inline-start:auto">🔄 صورة أخرى</button>
   </div>
@@ -504,7 +581,7 @@ const $ = id => document.getElementById(id);
 let files = [], records = [], manifests = [], editing = null;
 let inlineEditingId = null, selectedIds = new Set();
 let mUnlocked = false, mPassUsed = "", mLockTimer = null;
-let mViewDayMode = "today", mEd = null, docUrls = [], loadingAll = false;
+let mViewDayMode = "today", stDayMode = "today", mEd = null, docUrls = [], loadingAll = false;
 let bulkRows = [];
 
 const store = {
@@ -527,17 +604,12 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&l
         ctx.roundRect(x * s, y * s, w * s, h * s, r * s);
         ctx.fill();
       };
-      // خلفية كحلي بحري
       rRect(0, 0, 64, 64, 14, "#1E3A52");
-      // مدخنة خضراء
       rRect(27, 8, 10, 8, 2.5, "#A3E635");
-      // كابينة بيضاء
       rRect(19, 15, 26, 11, 3, "#FFFFFF");
-      // شبابيك الكابينة
       rRect(23, 18.5, 4.5, 4, 1, "#1E3A52");
       rRect(29.75, 18.5, 4.5, 4, 1, "#1E3A52");
       rRect(36.5, 18.5, 4.5, 4, 1, "#1E3A52");
-      // جسم العبارة العلوي
       ctx.fillStyle = "#FFFFFF";
       ctx.beginPath();
       ctx.moveTo(11 * s, 35 * s);
@@ -546,7 +618,6 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&l
       ctx.lineTo(53 * s, 35 * s);
       ctx.closePath();
       ctx.fill();
-      // بدن السفينة الأزرق
       ctx.fillStyle = "#2563EB";
       ctx.beginPath();
       ctx.moveTo(9 * s, 36.5 * s);
@@ -555,7 +626,6 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&l
       ctx.lineTo(14.5 * s, 47.5 * s);
       ctx.closePath();
       ctx.fill();
-      // موجة البحر
       ctx.strokeStyle = "#A3E635";
       ctx.lineWidth = 4 * s;
       ctx.lineCap = "round";
@@ -598,7 +668,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&l
   } catch (e) {}
 })();
 
-// ===== كلمة الذكر (قابلة للتغيير من الأدمن) =====
+// ===== كلمة الذكر =====
 function applyDhikr(text) {
   const val = (text === undefined || text === null) ? DEFAULT_DHIKR : String(text).trim();
   store.set("site_dhikr", val);
@@ -614,7 +684,7 @@ applyDhikr(savedDhikr === null ? DEFAULT_DHIKR : store.get("site_dhikr"));
 records = store.get("cache_records") || [];
 manifests = store.get("cache_manifests") || [];
 
-// ===== طابور متسلسل في الخلفية للمسح والتعديل الفوري بدون تضارب صفوف =====
+// ===== طابور متسلسل في الخلفية للمسح والتعديل الفوري =====
 let bgChain = Promise.resolve();
 let bgCount = 0;
 function enqueueBg(label, fn, onError) {
@@ -627,7 +697,7 @@ function enqueueBg(label, fn, onError) {
   });
 }
 
-// ===== طابور الإرسال الفوري في الخلفية (Instant Save Queue) =====
+// ===== طابور الإرسال الفوري =====
 const pendingDocsMap = new Map();
 let pendingQueue = store.get("pending_saves") || [];
 let queueRunning = false;
@@ -674,6 +744,7 @@ function refreshVisibleTables() {
     renderManifestBuilder();
     renderDriversLookup();
   }
+  if (!$("stats").classList.contains("hidden")) renderStats();
   if (!$("admin").classList.contains("hidden")) renderAdmin();
 }
 
@@ -830,7 +901,7 @@ $("themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme ==
 function show(view) {
   const noUpload = isEmp();
   if (noUpload && view === "employee") view = "manifests";
-  ["login", "employee", "manifests", "admin"].forEach(v => $(v).classList.toggle("hidden", v !== view));
+  ["login", "employee", "manifests", "stats", "admin"].forEach(v => $(v).classList.toggle("hidden", v !== view));
   const s = store.get("session");
   $("logoutBtn").classList.toggle("hidden", !s);
   $("mainNav").classList.toggle("hidden", !s);
@@ -845,6 +916,7 @@ function show(view) {
   document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.view === view));
 
   if (view === "admin") { renderAdmin(); loadAllData(); }
+  if (view === "stats") { renderStats(); loadAllData(); }
   if (view === "manifests") {
     updateLockUI();
     renderManifestBuilder(); renderManifestsGallery(); renderDriversLookup();
@@ -981,7 +1053,6 @@ $("extractBtn").onclick = async () => {
   }
 };
 
-// ===== إرسال فوري لحظي =====
 $("saveBtn").onclick = () => {
   const btn = $("saveBtn");
   if (btn.disabled) return;
@@ -1023,15 +1094,34 @@ $("newDriverSave").onclick = () => {
   toast("تم تسجيل السائق فوراً ✅", "ok");
 };
 
-// ===== استيراد جدول سواقين كامل من صورة =====
+// ===== استيراد جدول سواقين كامل + حجز تلقائي على العبارة =====
+const NO_NAME = "بدون اسم";
+const FERRIES = ["حرية", "دليلة", "أمل", "امل", "بلاجوس", "بان لي لي", "لانش سريع", "بريدج"];
+
+function updateBulkBookHint() {
+  const f = ($("bulkFerry").value || "").trim();
+  const h = $("bulkBookHint");
+  if (!f || f === NO_NAME) {
+    h.className = "badge unbooked";
+    h.textContent = "بدون عبارة = غير محجوز";
+  } else {
+    h.className = "badge booked";
+    h.textContent = `🚢 سيُحجز الكل على عبارة: ${f}`;
+  }
+}
+$("bulkFerryList").innerHTML = FERRIES.map(f => `<option value="${esc(f)}">`).join("");
+$("bulkFerry").oninput = updateBulkBookHint;
+
 function resetBulkDlg() {
   bulkRows = [];
   $("bulkBody").innerHTML = "";
+  $("bulkFerry").value = "";
+  updateBulkBookHint();
   $("bulkMeta").classList.add("hidden");
   $("bulkPreviewWrap").classList.add("hidden");
   $("bulkSaveBtn").classList.add("hidden");
   $("bulkDrop").classList.remove("hidden");
-  $("bulkDrop").innerHTML = `<b>اضغط لاختيار صورة الكشف / الجدول (أو اسحبها هنا)</b><small>يدعم صور جدول الإكسيل مباشرة ويقرأ كل السائقين + تاريخ التسجيل من أعلى الجدول</small>`;
+  $("bulkDrop").innerHTML = `<b>اضغط لاختيار صورة الكشف / الجدول (أو اسحبها هنا)</b><small>يقرأ كل السائقين + تاريخ التسجيل + اسم العبارة ويحجزهم عليها تلقائياً</small>`;
 }
 function renderBulkTable() {
   $("bulkBody").innerHTML = bulkRows.map((r, i) => `<tr>
@@ -1055,13 +1145,14 @@ async function handleBulkFile(file) {
   const started = Date.now();
   $("bulkDrop").innerHTML = `<b><span class="spin"></span> جارِ قراءة كل صفوف الجدول…</b><small>انتظر ثواني معدودة</small>`;
   try {
-    // دقة أعلى (2000px) فقط لاستيراد الجدول الكثيف لوضوح الأرقام الصغيرة
     const prep = await prepDocFile(file, 2000, 0.85);
     const d = await api({ action: "extractSheet", file: prep });
     bulkRows = (d.rows || []).map(r => ({ ...r }));
     $("bulkDate").value = d.sheet_date || isoDateOffset(0);
-    const ferryTxt = d.ferry_name ? ` | العبارة: ${d.ferry_name}` : "";
-    $("bulkInfo").textContent = `تم قراءة ${bulkRows.length} سائق في ${((Date.now() - started) / 1000).toFixed(1)}ث${ferryTxt}`;
+    const fName = (d.ferry_name || "").trim();
+    $("bulkFerry").value = fName === NO_NAME ? "" : fName;
+    updateBulkBookHint();
+    $("bulkInfo").textContent = `${bulkRows.length} سائق في ${((Date.now() - started) / 1000).toFixed(1)}ث`;
     $("bulkDrop").classList.add("hidden");
     $("bulkMeta").classList.remove("hidden");
     $("bulkPreviewWrap").classList.remove("hidden");
@@ -1092,6 +1183,9 @@ $("bulkBody").onclick = e => {
 $("bulkSaveBtn").onclick = () => {
   if (!bulkRows.length) return;
   const regDate = $("bulkDate").value || isoDateOffset(0);
+  let ferryName = ($("bulkFerry").value || "").trim();
+  if (ferryName === NO_NAME) ferryName = "";
+  const ddmm = ferryName ? toDDMM(regDate) : "";
   const actor = (store.get("session") || {}).username || "";
   const batch = bulkRows.map(r => ({
     company: r.company || "",
@@ -1110,16 +1204,50 @@ $("bulkSaveBtn").onclick = () => {
   const stamp = Date.now();
   const tmpIds = batch.map((_, idx) => `tmp_b_${stamp}_${idx}`);
   const optimistic = batch.map((r, idx) => ({
-    ...r, id: tmpIds[idx], _rowNumber: 0, ferry_name: "", manifest_date: "", has_docs: false, _syncing: true
+    ...r,
+    id: tmpIds[idx],
+    _rowNumber: 0,
+    ferry_name: ferryName,
+    manifest_date: ddmm,
+    has_docs: false,
+    _syncing: true
   })).reverse();
   records = optimistic.concat(records);
   store.set("cache_records", records.slice(0, 300));
+
+  let tmpManifestId = "";
+  if (ferryName) {
+    tmpManifestId = `tmp_m_${stamp}`;
+    manifests.push({
+      manifest_id: tmpManifestId,
+      manifest_date: ddmm,
+      manifest_iso: regDate,
+      ferry_name: ferryName,
+      created_by: actor,
+      created_at: new Date().toISOString(),
+      items: batch.map((r, idx) => ({
+        seq: idx + 1, id: tmpIds[idx], _rowNumber: 0,
+        company: r.company, destination: r.destination, invoice_number: r.invoice_number,
+        full_name: r.full_name, transport_license: r.transport_license, trailer_license: r.trailer_license,
+        phone: r.phone, cargo: r.cargo, institution: r.institution, arrival_date: r.arrival_date,
+        registered_at: r.created_at
+      }))
+    });
+    store.set("cache_manifests", manifests.slice(0, 100));
+  }
+
   $("bulkDlg").close();
   refreshVisibleTables();
-  toast(`تمت إضافة ${batch.length} سائق فوراً ✅`, "ok");
+  if (ferryName && !$("manifests").classList.contains("hidden")) renderManifestsGallery();
+  toast(ferryName ? `تمت إضافة ${batch.length} سائق وحجزهم على (${ferryName}) ✅` : `تمت إضافة ${batch.length} سائق فوراً ✅`, "ok");
 
   enqueueBg("bulk_create", async () => {
-    const res = await api({ action: "createRecordsBulk", records: batch });
+    const res = await api({
+      action: "createRecordsBulk",
+      records: batch,
+      ferry_name: ferryName,
+      manifest_iso: regDate
+    });
     const ids = res.ids || [];
     tmpIds.forEach((tid, idx) => {
       const localRec = records.find(x => idOf(x) === tid);
@@ -1129,13 +1257,23 @@ $("bulkSaveBtn").onclick = () => {
         localRec._syncing = false;
       }
     });
+    if (tmpManifestId && res.manifest) {
+      const mi = manifests.findIndex(x => String(x.manifest_id) === tmpManifestId);
+      if (mi !== -1) manifests[mi] = res.manifest;
+      else manifests.push(res.manifest);
+      store.set("cache_manifests", manifests.slice(0, 100));
+    }
     store.set("cache_records", records.slice(0, 300));
     refreshVisibleTables();
+    if (ferryName && !$("manifests").classList.contains("hidden")) renderManifestsGallery();
   }, err => {
     const tmpSet = new Set(tmpIds);
     records = records.filter(x => !tmpSet.has(idOf(x)));
+    if (tmpManifestId) manifests = manifests.filter(x => String(x.manifest_id) !== tmpManifestId);
     store.set("cache_records", records.slice(0, 300));
+    store.set("cache_manifests", manifests.slice(0, 100));
     refreshVisibleTables();
+    if (ferryName && !$("manifests").classList.contains("hidden")) renderManifestsGallery();
     toast("تعذر حفظ الجدول في الشيت: " + err.message, "err");
   });
 };
@@ -1163,9 +1301,7 @@ const guardSynced = id => {
 };
 const syncMark = r => r._syncing ? ` <small title="جارِ الحفظ في الشيت">⏳</small>` : (r._syncError ? ` <small title="فشل الحفظ - سيتم إعادة المحاولة">⚠️</small>` : "");
 const isToday = r => normalizeIsoDate(r.created_at || r.timestamp || r.date) === isoDateOffset(0);
-const NO_NAME = "بدون اسم";
-const FERRIES = ["حرية", "دليلة", "أمل", "بلاجوس", "بان لي لي", "لانش سريع", "بريدج", NO_NAME];
-const ferryOptionsHTML = () => FERRIES.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("") + `<option value="__custom__">أخرى…</option>`;
+const ferryOptionsHTML = () => FERRIES.filter(f => f !== "امل").concat([NO_NAME]).map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("") + `<option value="__custom__">أخرى…</option>`;
 const ferryLabel = n => String(n || "").trim() === NO_NAME ? "" : String(n || "");
 function bindFerryPicker(sId, cId) {
   $(sId).innerHTML = ferryOptionsHTML();
@@ -1174,7 +1310,7 @@ function bindFerryPicker(sId, cId) {
 const getFerry = (sId, cId) => $(sId).value === "__custom__" ? $(cId).value.trim() : $(sId).value.trim();
 function setFerry(sId, cId, name) {
   const n = String(name || "").trim();
-  if (FERRIES.includes(n)) { $(sId).value = n; $(cId).value = ""; $(cId).classList.add("hidden"); }
+  if ([...$(sId).options].some(o => o.value === n && n !== "__custom__")) { $(sId).value = n; $(cId).value = ""; $(cId).classList.add("hidden"); }
   else { $(sId).value = "__custom__"; $(cId).value = n; $(cId).classList.remove("hidden"); }
 }
 const itemFromRecord = (r, idx) => ({
@@ -1187,6 +1323,116 @@ const itemFromRecord = (r, idx) => ({
 function liveItem(it) {
   const rec = records.find(r => idOf(r) === String(it.id ?? ""));
   return { ...it, institution: rec ? (rec.institution || "") : (it.institution || ""), arrival_date: rec ? (rec.arrival_date || "") : (it.arrival_date || "") };
+}
+
+// ===== تابة الإحصائيات (حساب لحظي محلي بدون أي طلبات إضافية) =====
+$("stDayPills").onclick = e => {
+  const btn = e.target.closest(".day-btn"); if (!btn) return;
+  stDayMode = btn.dataset.sday; $("stDateCustom").value = "";
+  $("stDayPills").querySelectorAll(".day-btn").forEach(b => b.classList.toggle("on", b === btn));
+  renderStats();
+};
+$("stDateCustom").onchange = () => {
+  stDayMode = $("stDateCustom").value ? "custom" : "today";
+  $("stDayPills").querySelectorAll(".day-btn").forEach(b => b.classList.toggle("on", stDayMode === "today" && b.dataset.sday === "today"));
+  renderStats();
+};
+$("stRefreshBtn").onclick = () => busy($("stRefreshBtn"), "تحديث", async () => { await loadAllData(); toast("تم التحديث", "ok"); });
+
+function renderBarList(el, entries, total, emptyText) {
+  if (!entries.length) {
+    el.innerHTML = `<div style="color:var(--muted);font-size:13px">${emptyText}</div>`;
+    return;
+  }
+  const max = Math.max(1, entries[0][1]);
+  el.innerHTML = entries.map(([label, count]) => {
+    const pct = total ? Math.round((count / total) * 100) : 0;
+    const w = Math.max(4, Math.round((count / max) * 100));
+    return `<div class="bar-item">
+      <span style="overflow:hidden;text-overflow:ellipsis">${esc(label)}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${w}%"></div></div>
+      <span>${count} <small style="color:var(--muted)">(${pct}%)</small></span>
+    </div>`;
+  }).join("");
+}
+
+function renderStats() {
+  const customIso = $("stDateCustom").value;
+  let targetIso = "";
+  let label = "كل السجلات";
+  if (stDayMode === "today") { targetIso = isoDateOffset(0); label = `اليوم (${toDDMM(targetIso)})`; }
+  else if (stDayMode === "yesterday") { targetIso = isoDateOffset(-1); label = `أمس (${toDDMM(targetIso)})`; }
+  else if (stDayMode === "tomorrow") { targetIso = isoDateOffset(1); label = `غداً (${toDDMM(targetIso)})`; }
+  else if (stDayMode === "custom" && customIso) { targetIso = customIso; label = `يوم ${toDDMM(targetIso)}`; }
+  $("stDayLabel").textContent = label;
+
+  const dayRecs = targetIso
+    ? records.filter(r => normalizeIsoDate(r.created_at) === targetIso)
+    : records.slice();
+
+  const total = dayRecs.length;
+  const booked = dayRecs.filter(r => String(r.ferry_name || "").trim() !== "").length;
+  const unbooked = total - booked;
+  const arrivedOfDayRecs = dayRecs.filter(r => String(r.arrival_date || "").trim() !== "").length;
+  const arrivedOnTargetDate = targetIso
+    ? records.filter(r => normalizeIsoDate(r.arrival_date) === targetIso).length
+    : arrivedOfDayRecs;
+  const notArrived = total - arrivedOfDayRecs;
+  const docsCount = dayRecs.filter(r => !!r.has_docs).length;
+
+  const targetDDMM = targetIso ? toDDMM(targetIso) : "";
+  const dayManifests = targetDDMM
+    ? manifests.filter(m => toDDMM(m.manifest_date) === targetDDMM || normalizeIsoDate(m.manifest_iso) === targetIso)
+    : manifests;
+
+  const byFerry = {}, byDest = {}, byCo = {};
+  dayRecs.forEach(r => {
+    const f = String(r.ferry_name || "").trim();
+    if (f) byFerry[f] = (byFerry[f] || 0) + 1;
+    const d = String(r.destination || "").trim() || "غير محدد";
+    byDest[d] = (byDest[d] || 0) + 1;
+    const c = String(r.company || "").trim();
+    if (c) byCo[c] = (byCo[c] || 0) + 1;
+  });
+
+  $("kpiTotal").textContent = total;
+  $("kpiTotalSub").textContent = targetIso ? `الإجمالي العام: ${records.length}` : "كل الفترات";
+  $("kpiBooked").textContent = booked;
+  $("kpiBookedPct").textContent = total ? `${Math.round((booked / total) * 100)}% من المسجلين` : "0%";
+  $("kpiUnbooked").textContent = unbooked;
+  $("kpiUnbookedSub").textContent = total ? `${Math.round((unbooked / total) * 100)}% في انتظار عبارة` : "لا توجد سجلات";
+  $("kpiArrived").textContent = arrivedOnTargetDate;
+  $("kpiArrivedSub").textContent = targetIso ? `من مسجلي اليوم: ${arrivedOfDayRecs}` : "إجمالي الواصلين";
+  $("kpiNotArrived").textContent = notArrived;
+  $("kpiManifests").textContent = dayManifests.length;
+  $("kpiCompanies").textContent = Object.keys(byCo).length;
+  $("kpiDocs").textContent = docsCount;
+
+  const ferryEntries = Object.entries(byFerry).sort((a, b) => b[1] - a[1]);
+  const destEntries = Object.entries(byDest).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const coEntries = Object.entries(byCo).sort((a, b) => b[1] - a[1]).slice(0, 20);
+
+  renderBarList($("stByFerry"), ferryEntries, booked, "لا توجد عبارات محجوزة في هذه الفترة");
+  renderBarList($("stByDest"), destEntries, total, "لا توجد وجهات في هذه الفترة");
+  $("stByCompany").innerHTML = coEntries.length
+    ? coEntries.map(([c, n]) => `<span>${esc(c)}: <b>${n}</b></span>`).join("")
+    : `<span style="color:var(--muted)">لا توجد شركات في هذه الفترة</span>`;
+
+  const preview = dayRecs.slice(0, 60);
+  $("stListCount").textContent = total > 60 ? `عرض أول 60 من ${total}` : `${total} سجل`;
+  $("stListBody").innerHTML = preview.length ? preview.map(r => {
+    const f = String(r.ferry_name || "").trim();
+    const arr = String(r.arrival_date || "").trim();
+    return `<tr>
+      <td><b>${esc(r.company || "-")}</b></td>
+      <td>${esc(r.full_name || "-")}${syncMark(r)}</td>
+      <td>${esc(r.destination || "-")}</td>
+      <td class="cell-plate">${esc(r.transport_license || "-")}</td>
+      <td class="cell-plate">${esc(r.trailer_license || "-")}</td>
+      <td>${f ? `<span class="badge booked">🚢 ${esc(f)}</span>` : `<span class="badge unbooked">غير محجوز</span>`}</td>
+      <td>${arr ? `<span class="badge booked">✅ ${esc(toDDMM(arr))}</span>` : "-"}</td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px">لا توجد سجلات في هذه الفترة</td></tr>`;
 }
 
 // ===== دوال المسح الفوري (0ms) مع التراجع التلقائي لو حصل خطأ =====
@@ -1776,7 +2022,7 @@ show(s ? (s.role === "admin" ? "admin" : (s.role === "owner" ? "manifests" : "em
 if (s) processSaveQueue();
 setInterval(() => {
   if (!store.get("session") || document.hidden || inlineEditingId !== null || mEd || $("docsDlg").open || $("editDlg").open || $("bulkDlg").open || bgCount > 0) return;
-  if (!$("manifests").classList.contains("hidden") || !$("admin").classList.contains("hidden")) loadAllData();
+  if (!$("manifests").classList.contains("hidden") || !$("admin").classList.contains("hidden") || !$("stats").classList.contains("hidden")) loadAllData();
 }, 60000);
 </script>
 <script src="extras.js"></script>
