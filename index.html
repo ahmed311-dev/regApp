@@ -79,6 +79,8 @@ header h1{font-size:15px;font-weight:700;margin:0;white-space:nowrap;overflow:hi
 header .ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22);padding:4px 10px;font-size:12.5px}
 header #logoutBtn{background:var(--nav-pill-bg);color:var(--nav-pill-ink);border:0;border-radius:var(--radius-pill);padding:4px 12px;font-size:12.5px;font-weight:700}
 .who{font-size:11.5px;font-weight:700;background:rgba(255,255,255,.16);padding:2px 9px;border-radius:var(--radius-pill)}
+.sync-pill{font-size:11.5px;font-weight:700;background:rgba(245,158,11,.28);color:#FEF3C7;padding:2px 9px;border-radius:var(--radius-pill)}
+.sync-pill.err{background:rgba(220,38,38,.45);color:#FEE2E2}
 main{max-width:1320px;margin:0 auto;padding:14px 12px 48px}
 .card{background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:var(--radius-card);padding:16px;margin-bottom:14px;box-shadow:var(--shadow-soft)}
 .card h2,.card h3{margin:0 0 10px;font-weight:800;font-size:15.5px}
@@ -192,6 +194,7 @@ dialog::backdrop{background:rgba(11,18,32,.55)}
       <h1>العماد للتخليص الجمركي</h1>
     </div>
     <div class="head-actions">
+      <span class="sync-pill hidden" id="syncBadge"></span>
       <span class="who hidden" id="who"></span>
       <button class="ghost" id="themeBtn" aria-label="تبديل الوضع">🌙</button>
       <button class="ghost hidden" id="logoutBtn">خروج</button>
@@ -446,6 +449,132 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&l
 records = store.get("cache_records") || [];
 manifests = store.get("cache_manifests") || [];
 
+// ===== طابور الإرسال الفوري في الخلفية (Instant Save Queue) =====
+const pendingDocsMap = new Map(); // tmpId -> docsPromises[]
+let pendingQueue = store.get("pending_saves") || [];
+let queueRunning = false;
+
+function persistPendingQueue() {
+  store.set("pending_saves", pendingQueue.map(it => ({ tmpId: it.tmpId, record: it.record, hasFiles: !!it.hasFiles })));
+}
+function updateSyncBadge() {
+  const b = $("syncBadge");
+  if (!b) return;
+  const n = pendingQueue.length;
+  if (!n) { b.classList.add("hidden"); b.classList.remove("err"); return; }
+  const hasErr = pendingQueue.some(x => x._err);
+  b.classList.remove("hidden");
+  b.classList.toggle("err", hasErr);
+  b.textContent = hasErr ? `⚠️ ${n} بانتظار إعادة الإرسال` : `⏳ جارِ حفظ ${n}`;
+}
+window.addEventListener("beforeunload", e => {
+  if (pendingQueue.length > 0 && store.get("session")) {
+    e.preventDefault();
+    e.returnValue = "لسه فيه سائقين بيتحفظوا في الشيت";
+  }
+});
+
+function enqueueCreateRecord(record, docsPromises) {
+  const tmpId = "tmp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+  const hasFiles = docsPromises && docsPromises.length > 0;
+  if (hasFiles) pendingDocsMap.set(tmpId, docsPromises);
+
+  // إضافة فورية محلياً قبل رد السيرفر
+  records.unshift({
+    ...record,
+    id: tmpId,
+    _rowNumber: 0,
+    ferry_name: "",
+    manifest_date: "",
+    has_docs: hasFiles,
+    _syncing: true
+  });
+  store.set("cache_records", records.slice(0, 300));
+
+  pendingQueue.push({ tmpId, record, hasFiles, _err: false });
+  persistPendingQueue();
+  updateSyncBadge();
+  refreshVisibleTables();
+  processSaveQueue();
+}
+
+function refreshVisibleTables() {
+  if (!$("manifests").classList.contains("hidden")) {
+    renderManifestBuilder();
+    renderDriversLookup();
+  }
+  if (!$("admin").classList.contains("hidden")) renderAdmin();
+}
+
+async function processSaveQueue() {
+  if (queueRunning || !pendingQueue.length) return;
+  if (!(store.get("session") || {}).token) return;
+  queueRunning = true;
+  try {
+    while (pendingQueue.length) {
+      const item = pendingQueue[0];
+      item._err = false;
+      updateSyncBadge();
+
+      let savedRes = null;
+      let lastErr = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          savedRes = await api({ action: "createRecord", record: item.record });
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (err && /انتهت الجلسة|غير مسموح/.test(err.message)) break;
+          if (attempt === 0) await new Promise(r => setTimeout(r, 1200));
+        }
+      }
+
+      if (lastErr || !savedRes || !savedRes.id) {
+        item._err = true;
+        const localRec = records.find(r => idOf(r) === item.tmpId);
+        if (localRec) { localRec._syncing = false; localRec._syncError = true; }
+        persistPendingQueue();
+        updateSyncBadge();
+        refreshVisibleTables();
+        toast("تعذر حفظ السائق في الشيت: " + (lastErr ? lastErr.message : "خطأ"), "err");
+        break;
+      }
+
+      const realId = String(savedRes.id);
+      const localRec = records.find(r => idOf(r) === item.tmpId);
+      if (localRec) {
+        localRec.id = realId;
+        localRec._rowNumber = Number(realId);
+        localRec._syncing = false;
+        localRec._syncError = false;
+      }
+      store.set("cache_records", records.slice(0, 300));
+
+      pendingQueue.shift();
+      persistPendingQueue();
+      updateSyncBadge();
+      refreshVisibleTables();
+
+      // رفع المستندات على Drive في الخلفية بعد ما السجل ياخد رقمه الحقيقي
+      const docsPromises = pendingDocsMap.get(item.tmpId);
+      pendingDocsMap.delete(item.tmpId);
+      if (docsPromises && docsPromises.length) {
+        Promise.all(docsPromises)
+          .then(docFiles => api({ action: "saveDocs", id: realId, expect_name: item.record.full_name, files: docFiles }))
+          .then(() => {
+            const r = records.find(x => idOf(x) === realId);
+            if (r) { r.has_docs = true; store.set("cache_records", records.slice(0, 300)); }
+          })
+          .catch(err => toast("حُفظ السائق ولكن تعذر رفع المستندات: " + err.message, "err"));
+      }
+    }
+  } finally {
+    queueRunning = false;
+    updateSyncBadge();
+  }
+}
+
 async function api(body) {
   const sep = SCRIPT_URL.includes("?") ? "&" : "?";
   const r = await fetch(`${SCRIPT_URL}${sep}_t=${Date.now()}`, {
@@ -471,7 +600,7 @@ function toast(msg, type = "") {
   t.textContent = msg;
   t.className = type ? `${type} show` : "show";
   clearTimeout(tt);
-  tt = setTimeout(() => t.classList.remove("show"), type === "err" ? 5000 : 2800);
+  tt = setTimeout(() => t.classList.remove("show"), type === "err" ? 5000 : 2500);
 }
 async function busy(btn, label, fn) {
   const old = btn.innerHTML;
@@ -562,6 +691,7 @@ $("loginBtn").onclick = e => busy(e.target, "دخول", async () => {
   store.set("session", { username: u.username || username, role, token: d.token });
   $("lp").value = "";
   show(role === "admin" ? "admin" : (role === "owner" ? "manifests" : "employee"));
+  processSaveQueue();
 });
 $("lp").onkeydown = e => { if (e.key === "Enter") $("loginBtn").click(); };
 $("logoutBtn").onclick = () => { localStorage.removeItem("session"); lockManifestBuilder(true); resetEmployee(); show("login"); };
@@ -570,18 +700,29 @@ async function loadAllData() {
   if (loadingAll) return;
   loadingAll = true;
   try {
+    await processSaveQueue();
     const [recRes, manRes] = await Promise.all([
       api({ action: "getRecords" }),
       api({ action: "getManifests" }).catch(() => ({ manifests: [] }))
     ]);
-    records = recRes.records || recRes.data || [];
+    const serverRecords = recRes.records || recRes.data || [];
+    // الحفاظ على السجلات التي لا تزال قيد الإرسال أو بانتظار إعادة المحاولة
+    const localPending = pendingQueue.map(it => ({
+      ...it.record,
+      id: it.tmpId,
+      _rowNumber: 0,
+      ferry_name: "",
+      manifest_date: "",
+      has_docs: !!it.hasFiles,
+      _syncing: !it._err,
+      _syncError: !!it._err
+    }));
+    records = localPending.concat(serverRecords);
     manifests = manRes.allManifests || manRes.manifests || [];
     store.set("cache_records", records.slice(0, 300));
     store.set("cache_manifests", manifests.slice(0, 100));
-    if (!$("admin").classList.contains("hidden")) renderAdmin();
-    if (!$("manifests").classList.contains("hidden")) {
-      renderManifestBuilder(); renderManifestsGallery(); renderDriversLookup();
-    }
+    refreshVisibleTables();
+    if (!$("manifests").classList.contains("hidden")) renderManifestsGallery();
   } catch (e) { toast(e.message, "err"); }
   finally { loadingAll = false; }
 }
@@ -602,7 +743,6 @@ async function prepDocFile(f, maxDim = 1200, qual = 0.74) {
   } catch { return { name: f.name || "مستند", mimeType: f.type, base64Data: await toB64(f) }; }
 }
 
-// ضغط الصور مسبقاً في الخلفية فور إضافتها وتخزين الوعد لاستخدامه في OCR و Drive معاً
 function getPreparedFile(item) {
   if (!item._prepPromise) item._prepPromise = prepDocFile(item.file, 1200, 0.74);
   return item._prepPromise;
@@ -674,38 +814,26 @@ $("extractBtn").onclick = async () => {
   }
 };
 
-$("saveBtn").onclick = e => busy(e.target, "إرسال…", async () => {
+// ===== إرسال فوري لحظي بدون انتظار السيرفر أو رفع Drive =====
+$("saveBtn").onclick = () => {
+  const btn = $("saveBtn");
+  if (btn.disabled) return;
+  btn.disabled = true;
+
   const record = {};
-  FIELDS.forEach(([k]) => record[k] = $("f_" + k).value.trim());
-  record.institution = $("f_institution").value.trim();
-  record.created_at = $("f_created_at").value || isoDateOffset(0);
+  FIELDS.forEach(([k]) => record[k] = ($("f_" + k) ? $("f_" + k).value.trim() : ""));
+  record.institution = $("f_institution") ? $("f_institution").value.trim() : "";
+  record.created_at = ($("f_created_at") && $("f_created_at").value) || isoDateOffset(0);
   record.created_by = (store.get("session") || {}).username || "";
 
   // التقاط وعود الصور المضغوطة مسبقاً قبل مسح النموذج
   const docsPromises = files.map(getPreparedFile);
-  const hasFiles = docsPromises.length > 0;
 
-  const res = await api({ action: "createRecord", record });
-  const newId = String(res.id || "");
-  if (newId) {
-    records.unshift({ ...record, id: newId, _rowNumber: Number(newId), ferry_name: "", manifest_date: "", has_docs: hasFiles });
-    store.set("cache_records", records.slice(0, 300));
-  }
-
-  // مسح النموذج فوراً بدون انتظار رفع Drive أو إعادة جلب كامل الجداول
-  toast("تم إرسال وحفظ السائق ✅", "ok");
+  enqueueCreateRecord(record, docsPromises);
+  toast("تم إرسال السائق فوراً ✅", "ok");
   resetEmployee();
-
-  if (hasFiles && newId) {
-    Promise.all(docsPromises)
-      .then(docFiles => api({ action: "saveDocs", id: newId, expect_name: record.full_name, files: docFiles }))
-      .then(() => {
-        const rec = records.find(r => idOf(r) === newId);
-        if (rec) { rec.has_docs = true; store.set("cache_records", records.slice(0, 300)); }
-      })
-      .catch(err => toast("حُفظت البيانات ولكن تعذر رفع المستندات: " + err.message, "err"));
-  }
-});
+  btn.disabled = false;
+};
 
 function resetEmployee() { files.forEach(f => URL.revokeObjectURL(f.url)); files = []; renderThumbs(); goStep(1); $("fields").innerHTML = ""; $("preview").innerHTML = ""; }
 function goStep(n) { $("step1").classList.toggle("hidden", n !== 1); $("step2").classList.toggle("hidden", n !== 2); $("s1").className = n === 1 ? "on" : ""; $("s2").className = n === 2 ? "on" : ""; }
@@ -716,22 +844,27 @@ $("openNewDriverBtn").onclick = () => {
   $("newDriverDlg").showModal();
 };
 $("newDriverCancel").onclick = () => $("newDriverDlg").close();
-$("newDriverSave").onclick = e => busy(e.target, "حفظ…", async () => {
+$("newDriverSave").onclick = () => {
   const record = {};
   FIELDS.forEach(([k]) => record[k] = $("nd_" + k).value.trim());
   record.institution = $("nd_institution").value.trim();
   record.created_at = $("nd_created_at").value || isoDateOffset(0);
   record.created_by = (store.get("session") || {}).username || "";
-  if (!record.full_name && !record.company && !record.transport_license) throw new Error("اكتب اسم السائق أو الشركة على الأقل");
-  const res = await api({ action: "createRecord", record });
-  records.unshift({ ...record, id: String(res.id || Date.now()), _rowNumber: Number(res.id || 0), ferry_name: "", manifest_date: "", has_docs: false });
-  store.set("cache_records", records.slice(0, 300));
+  if (!record.full_name && !record.company && !record.transport_license) {
+    return toast("اكتب اسم السائق أو الشركة على الأقل", "err");
+  }
+  enqueueCreateRecord(record, []);
   $("newDriverDlg").close();
-  renderDriversLookup();
-  toast("تمت إضافة السائق وظهوره أول واحد فوق ✅", "ok");
-});
+  toast("تم تسجيل السائق فوراً ✅", "ok");
+};
 
 const idOf = r => String(r.id ?? r.row ?? r.rowNumber ?? "");
+const isTempId = id => String(id || "").startsWith("tmp_");
+const guardSynced = id => {
+  if (isTempId(id)) { toast("السائق لسه بيتحفظ في الشيت، استنى ثانية…", "err"); return false; }
+  return true;
+};
+const syncMark = r => r._syncing ? ` <small title="جارِ الحفظ في الشيت">⏳</small>` : (r._syncError ? ` <small title="فشل الحفظ - سيتم إعادة المحاولة">⚠️</small>` : "");
 const isToday = r => normalizeIsoDate(r.created_at || r.timestamp || r.date) === isoDateOffset(0);
 const NO_NAME = "بدون اسم";
 const FERRIES = ["حرية", "دليلة", "أمل", "بلاجوس", "بان لي لي", "لانش سريع", "بريدج", NO_NAME];
@@ -854,10 +987,10 @@ $("mInstantRefreshBtn").onclick = () => busy($("mInstantRefreshBtn"), "تحدي�
 function renderManifestBuilder() {
   const filtered = filterRecords("b");
   $("mBuildBody").innerHTML = filtered.map(r => {
-    const rid = idOf(r), checked = selectedIds.has(rid), ferry = String(r.ferry_name || "").trim();
+    const rid = idOf(r), tmp = isTempId(rid), checked = !tmp && selectedIds.has(rid), ferry = String(r.ferry_name || "").trim();
     return `<tr class="${checked ? "row-sel" : ""}">
-      <td><input type="checkbox" class="m-chk" data-id="${esc(rid)}" ${checked ? "checked" : ""}></td>
-      <td><b>${esc(r.company)}</b></td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.invoice_number)}</td>
+      <td><input type="checkbox" class="m-chk" data-id="${esc(rid)}" ${checked ? "checked" : ""} ${tmp ? "disabled" : ""}></td>
+      <td><b>${esc(r.company)}</b></td><td><b>${esc(r.full_name)}</b>${syncMark(r)}</td><td>${esc(r.invoice_number)}</td>
       <td>${esc(r.destination)}</td><td class="cell-phone">${esc(r.phone)}</td><td class="cell-cargo">${esc(r.cargo)}</td>
       <td class="cell-plate">${esc(r.transport_license)}</td><td class="cell-plate">${esc(r.trailer_license)}</td>
       <td>${esc(toDDMM(r.created_at))}</td>
@@ -871,13 +1004,14 @@ $("mClearSelBtn").onclick = () => { selectedIds.clear(); $("mCheckAll").checked 
 $("mBuildBody").onchange = e => {
   if (e.target.classList.contains("m-chk")) {
     const id = e.target.dataset.id;
+    if (!guardSynced(id)) { e.target.checked = false; return; }
     if (e.target.checked) selectedIds.add(id); else selectedIds.delete(id);
     e.target.closest("tr").classList.toggle("row-sel", e.target.checked);
     $("mSelectedCount").textContent = `المختار: ${selectedIds.size} سائق`;
   }
 };
 $("mCheckAll").onchange = e => {
-  $("mBuildBody").querySelectorAll(".m-chk").forEach(c => {
+  $("mBuildBody").querySelectorAll(".m-chk:not(:disabled)").forEach(c => {
     c.checked = e.target.checked;
     if (e.target.checked) selectedIds.add(c.dataset.id); else selectedIds.delete(c.dataset.id);
     c.closest("tr").classList.toggle("row-sel", e.target.checked);
@@ -1031,7 +1165,7 @@ function renderMEd() {
   if (!mEd) return;
   $("mEdCurrent").innerHTML = mEd.items.map((it, i) => `<span class="badge unbooked">${i + 1}. ${esc(it.full_name)} <button type="button" class="danger" data-rm="${i}" style="padding:0 5px">✕</button></span>`).join(" ");
   const q = $("mEdSearch").value.trim().toLowerCase(), inIds = new Set(mEd.items.map(x => String(x.id)));
-  const pool = records.filter(r => !inIds.has(idOf(r)) && (!q || FIELDS.some(([k]) => String(r[k] ?? "").toLowerCase().includes(q)))).slice(0, 100);
+  const pool = records.filter(r => !isTempId(idOf(r)) && !inIds.has(idOf(r)) && (!q || FIELDS.some(([k]) => String(r[k] ?? "").toLowerCase().includes(q)))).slice(0, 100);
   $("mEdPool").innerHTML = pool.map(r => `<tr><td>${esc(r.company)}</td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.transport_license)}</td><td><button type="button" class="good-btn" data-add="${esc(idOf(r))}">➕</button></td></tr>`).join("");
 }
 $("mEdCurrent").onclick = e => { const b = e.target.closest("[data-rm]"); if (b && mEd) { mEd.items.splice(Number(b.dataset.rm), 1); renderMEd(); } };
@@ -1055,6 +1189,7 @@ $("mManifestsContainer").onclick = async e => {
 
 function b64Blob(b64, type) { const bin = atob(b64), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); return new Blob([arr], { type }); }
 async function openDocs(rid) {
+  if (!guardSynced(rid)) return;
   const rec = records.find(x => idOf(x) === String(rid));
   $("docsTitle").textContent = "📎 مستندات: " + (rec ? rec.full_name : "السائق");
   $("docsBody").innerHTML = `<div style="text-align:center;padding:18px"><span class="spin"></span> جارِ التحميل…</div>`;
@@ -1106,7 +1241,7 @@ function renderDriversLookup() {
       </tr>`;
     }
     return `<tr>
-      <td><b>${esc(r.company)}</b></td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.invoice_number)}</td>
+      <td><b>${esc(r.company)}</b></td><td><b>${esc(r.full_name)}</b>${syncMark(r)}</td><td>${esc(r.invoice_number)}</td>
       <td>${esc(r.destination)}</td><td class="cell-phone">${esc(r.phone)}</td><td class="cell-cargo">${esc(r.cargo)}</td>
       <td class="cell-plate">${esc(r.transport_license)}</td><td class="cell-plate">${esc(r.trailer_license)}</td>
       <td>${esc(r.institution || "-")}</td><td>${esc(toDDMM(r.arrival_date) || "-")}</td><td>${badge}</td>
@@ -1119,7 +1254,7 @@ function renderDriversLookup() {
     const rid = idOf(r), ferry = String(r.ferry_name || "").trim(), badge = ferry ? `<span class="badge booked">🚢 ${esc(ferry)}</span>` : `<span class="badge unbooked">غير محجوز</span>`;
     return `<div class="drv-card"><div class="drv-card-top"><b>${esc(r.company || "بدون شركة")}</b>${badge}</div>
       <div class="drv-card-grid">
-        <div class="drv-kv full"><span class="drv-k">الاسم</span><span class="drv-v">${esc(r.full_name || "-")}</span></div>
+        <div class="drv-kv full"><span class="drv-k">الاسم</span><span class="drv-v">${esc(r.full_name || "-")}${syncMark(r)}</span></div>
         <div class="drv-kv"><span class="drv-k">التليفون</span><span class="drv-v cell-phone">${esc(r.phone || "-")}</span></div>
         <div class="drv-kv"><span class="drv-k">الحمولة</span><span class="drv-v cell-cargo">${esc(r.cargo || "-")}</span></div>
         <div class="drv-kv"><span class="drv-k">ر ن</span><span class="drv-v cell-plate">${esc(r.transport_license || "-")}</span></div>
@@ -1132,11 +1267,13 @@ function renderDriversLookup() {
 async function handleDriversActionClick(e) {
   const docBtn = e.target.closest(".d-docs-btn"); if (docBtn) return openDocs(docBtn.dataset.id);
   if (!canManageDrivers()) return;
-  const editBtn = e.target.closest(".d-edit-btn"); if (editBtn) { inlineEditingId = editBtn.dataset.mode + editBtn.dataset.id; return renderDriversLookup(); }
+  const editBtn = e.target.closest(".d-edit-btn");
+  if (editBtn) { if (!guardSynced(editBtn.dataset.id)) return; inlineEditingId = editBtn.dataset.mode + editBtn.dataset.id; return renderDriversLookup(); }
   const cancelBtn = e.target.closest(".d-cancel-btn"); if (cancelBtn) { inlineEditingId = null; return renderDriversLookup(); }
   const saveBtn = e.target.closest(".d-save-btn");
   if (saveBtn) {
     const rid = saveBtn.dataset.id, p = saveBtn.dataset.prefix;
+    if (!guardSynced(rid)) return;
     const updated = {
       created_at: $(p + "date_" + rid).value.trim(), company: $(p + "co_" + rid).value.trim(),
       destination: $(p + "dest_" + rid).value.trim(), invoice_number: $(p + "inv_" + rid).value.trim(),
@@ -1148,7 +1285,10 @@ async function handleDriversActionClick(e) {
     return busy(saveBtn, "حفظ", async () => { await api({ action: "updateRecord", id: rid, record: updated }); inlineEditingId = null; toast("تم التعديل", "ok"); await loadAllData(); });
   }
   const delBtn = e.target.closest(".d-del-btn");
-  if (delBtn && confirm("حذف السائق نهائياً؟")) return busy(delBtn, "حذف", async () => { await api({ action: "deleteRecord", id: delBtn.dataset.id }); toast("تم الحذف", "ok"); await loadAllData(); });
+  if (delBtn) {
+    if (!guardSynced(delBtn.dataset.id)) return;
+    if (confirm("حذف السائق نهائياً؟")) return busy(delBtn, "حذف", async () => { await api({ action: "deleteRecord", id: delBtn.dataset.id }); toast("تم الحذف", "ok"); await loadAllData(); });
+  }
 }
 $("dTableBody").onclick = handleDriversActionClick; $("dMobileCards").onclick = handleDriversActionClick;
 
@@ -1161,7 +1301,7 @@ function renderAdmin() {
   $("thead").innerHTML = `<tr>${FIELDS.map(([, l]) => `<th>${l}</th>`).join("")}<th>المؤسسة</th><th>تاريخ الوصول</th><th>العبارة</th><th>بواسطة</th><th></th></tr>`;
   const q = $("q").value.trim().toLowerCase(), co = $("coF").value;
   const rows = records.filter(r => (!co || (r.company || "بدون شركة") === co) && (!q || FIELDS.some(([k]) => String(r[k] ?? "").toLowerCase().includes(q))));
-  $("tbody").innerHTML = rows.map(r => `<tr>${FIELDS.map(([k]) => `<td class="${k === "phone" ? "cell-phone" : (k.includes("license") ? "cell-plate" : (k === "cargo" ? "cell-cargo" : ""))}">${esc(r[k])}</td>`).join("")}
+  $("tbody").innerHTML = rows.map(r => `<tr>${FIELDS.map(([k]) => `<td class="${k === "phone" ? "cell-phone" : (k.includes("license") ? "cell-plate" : (k === "cargo" ? "cell-cargo" : ""))}">${esc(r[k])}${k === "full_name" ? syncMark(r) : ""}</td>`).join("")}
     <td>${esc(r.institution || "-")}</td><td>${esc(toDDMM(r.arrival_date) || "-")}</td><td>${r.ferry_name ? `<span class="badge booked">${esc(r.ferry_name)}</span>` : "-"}</td><td>${esc(r.created_by)}</td>
     <td><button class="ghost" data-ed="${esc(idOf(r))}">تعديل</button> <button class="danger" data-del="${esc(idOf(r))}">حذف</button> <button class="ghost" data-docs="${esc(idOf(r))}">📎</button></td></tr>`).join("");
 }
@@ -1169,8 +1309,16 @@ $("q").oninput = renderAdmin; $("coF").onchange = renderAdmin; $("reloadBtn").on
 $("tbody").onclick = async e => {
   const ed = e.target.dataset.ed, del = e.target.dataset.del, dc = e.target.dataset.docs;
   if (dc !== undefined) return openDocs(dc);
-  if (ed !== undefined) { editing = records.find(r => idOf(r) === ed); $("editFields").innerHTML = fieldsHTML("e_", editing, true); $("editDlg").showModal(); }
-  if (del !== undefined && confirm("حذف السجل؟")) busy(e.target, "", async () => { await api({ action: "deleteRecord", id: del }); toast("تم الحذف", "ok"); loadAllData(); });
+  if (ed !== undefined) {
+    if (!guardSynced(ed)) return;
+    editing = records.find(r => idOf(r) === ed);
+    $("editFields").innerHTML = fieldsHTML("e_", editing, true);
+    $("editDlg").showModal();
+  }
+  if (del !== undefined) {
+    if (!guardSynced(del)) return;
+    if (confirm("حذف السجل؟")) busy(e.target, "", async () => { await api({ action: "deleteRecord", id: del }); toast("تم الحذف", "ok"); loadAllData(); });
+  }
 };
 $("editCancel").onclick = () => $("editDlg").close();
 $("editSave").onclick = e => busy(e.target, "حفظ", async () => {
@@ -1188,8 +1336,10 @@ $("lbReset").onclick = () => { z = 1; rot = 0; tx = 0; ty = 0; applyT(); }; $("l
 
 bindFerryPicker("mFerrySel", "mFerryCustom"); bindFerryPicker("mEdFerrySel", "mEdFerryCustom");
 initFilters();
+updateSyncBadge();
 const s = store.get("session");
 show(s ? (s.role === "admin" ? "admin" : (s.role === "owner" ? "manifests" : "employee")) : "login");
+if (s) processSaveQueue();
 setInterval(() => {
   if (!store.get("session") || document.hidden || inlineEditingId !== null || mEd || $("docsDlg").open) return;
   if (!$("manifests").classList.contains("hidden") || !$("admin").classList.contains("hidden")) loadAllData();
